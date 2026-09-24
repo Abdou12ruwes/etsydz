@@ -136,7 +136,13 @@ function NotificationsContent() {
               className={`rounded-2xl border p-4 shadow-sm ${n.is_read ? "border-slate-200 bg-white" : "border-emerald-300 bg-emerald-50/50"}`}
             >
               <div className="flex items-center gap-2">
-                <p className="text-sm font-extrabold text-slate-900">{n.title}</p>
+                {n.type === "order_update" ? (
+                  <Link href="/seller/orders" className="text-sm font-extrabold text-emerald-700 hover:underline">
+                    {t("nt.orderTitle")}
+                  </Link>
+                ) : (
+                  <p className="text-sm font-extrabold text-slate-900">{n.title}</p>
+                )}
                 {!n.is_read && (
                   <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
                     {t("nt.unread")}

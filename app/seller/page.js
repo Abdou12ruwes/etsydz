@@ -21,18 +21,10 @@ function Stat({ label, value }) {
   );
 }
 
-function isHttpsUrl(value) {
-  if (!value) return false;
-  try {
-    return new URL(value).protocol === "https:";
-  } catch {
-    return false;
-  }
-}
 
-// Completeness required before a product may go public. Paid products
-// (price > 0) must have an https external checkout URL; free products may
-// omit it (they can be downloaded when a file exists).
+// Completeness required before a product may go public. The external
+// checkout URL is always optional (seller may add it later); when present
+// it must be https (enforced in the form).
 function publishBlocker(p) {
   if (!p.title?.trim()) return "title";
   if (!p.description?.trim()) return "description";
@@ -40,7 +32,6 @@ function publishBlocker(p) {
   if (!p.currency?.trim()) return "currency";
   if (!p.product_format?.trim()) return "format";
   if (!/^[a-z0-9-]+$/.test(p.slug || "")) return "slug";
-  if (Number(p.price) > 0 && !isHttpsUrl(p.external_checkout_url)) return "checkout";
   return null;
 }
 
@@ -444,6 +435,18 @@ function SellerContent() {
           </Link>
           <Link href="/seller/notifications" className="rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-emerald-500">
             {t("nt.title")}
+          </Link>
+          <Link href="/messages" className="rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-emerald-500">
+            {t("nav.messages")}
+          </Link>
+          <Link href="/seller/landing" className="rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-emerald-500">
+            {t("land.title")}
+          </Link>
+          <Link href="/seller/orders" className="rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-emerald-500">
+            {t("land.orders")}
+          </Link>
+          <Link href="/seller/complaints" className="rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-emerald-500">
+            {t("cmp.title")}
           </Link>
         </span>
       </div>

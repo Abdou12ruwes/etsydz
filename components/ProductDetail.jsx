@@ -13,6 +13,69 @@ import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { notifyEvent } from "@/lib/notifyClient";
+function ContactSeller({ productSlug, sellerId }) {
+  const { t } = useLanguage();
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const [own, setOwn] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (loading || !user) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const supabase = getSupabaseClient();
+        const { data } = await supabase.from("sellers").select("id").eq("user_id", user.id);
+        if (!cancelled) setOwn((data || []).some((s) => s.id === sellerId));
+      } catch {
+        if (!cancelled) setOwn(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, user, sellerId]);
+
+  const start = async () => {
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    setBusy(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) {
+        router.push("/login");
+        return;
+      }
+      const res = await fetch("/api/conversations/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ productSlug }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (out?.id) router.push(`/messages/${out.id}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (own === true) return null;
+  if (own === null && user) return null;
+  return (
+    <button
+      type="button"
+      onClick={start}
+      disabled={busy}
+      className="h-11 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-700 hover:border-emerald-500 hover:text-emerald-700 disabled:opacity-60"
+    >
+      {t("msg.contactSeller")}
+    </button>
+  );
+}
 
 function ProductDetail({ slug }) {
   const { lang, t } = useLanguage();
@@ -222,8 +285,9 @@ function ProductDetail({ slug }) {
             {Number(product.price).toLocaleString()} {product.currency}
           </p>
 
-          <div className="mt-4 flex items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <FavoriteButton productId={product.id} />
+            <ContactSeller productSlug={product.slug} sellerId={product.seller_id} />
           </div>
 
           <dl className="mt-5 flex flex-wrap gap-2 text-xs">

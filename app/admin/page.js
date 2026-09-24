@@ -256,7 +256,11 @@ function AdminContent() {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
       <h1 className="text-2xl font-black text-slate-900 sm:text-3xl">{t("admin.title")}</h1>
-
+      <div className="mt-3">
+        <Link href="/admin/complaints" className="inline-block rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-emerald-500">
+          {t("cmp.title")}
+        </Link>
+      </div>
 
       <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8" aria-label="stats">
         <Stat label={t("admin.statSellers")} value={sellers.length} />
@@ -389,7 +393,89 @@ function AdminContent() {
           </div>
         )}
       </section>
+      <AdminLanding />
     </main>
+  );
+}
+
+function AdminLanding() {
+  const { t } = useLanguage();
+  const { user } = useAuth();
+  const [items, setItems] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const supabase = getSupabaseClient();
+        const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+        if (cancelled || !me || me.role !== "admin") return;
+        const { data } = await supabase
+          .from("landing_pages")
+          .select("id,slug,title,is_published,seller_id,created_at")
+          .order("created_at", { ascending: false })
+          .limit(100);
+        if (!cancelled) {
+          setItems(data || []);
+          setLoaded(true);
+        }
+      } catch {
+        if (!cancelled) setLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const unpublish = async (id) => {
+    try {
+      const supabase = getSupabaseClient();
+      await supabase.from("landing_pages").update({ is_published: false }).eq("id", id);
+      setItems((list) => list.map((l) => (l.id === id ? { ...l, is_published: false } : l)));
+    } catch {
+      // Best-effort; RLS enforces admin-only.
+    }
+  };
+
+  if (!loaded) return null;
+  return (
+    <section className="mt-10" aria-labelledby="admin-landing">
+      <h2 id="admin-landing" className="mb-4 text-lg font-extrabold text-slate-900">
+        {t("land.title")}
+      </h2>
+      {items.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
+          {t("land.empty")}
+        </p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {items.map((l) => (
+            <article key={l.id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-extrabold text-slate-900">{l.title}</span>
+                <span className="block text-xs text-slate-500" dir="ltr">/l/{l.slug}</span>
+              </span>
+              {l.is_published ? (
+                <button
+                  type="button"
+                  onClick={() => unpublish(l.id)}
+                  className="h-8 shrink-0 rounded-lg border border-amber-400 px-3 text-xs font-bold text-amber-700 hover:bg-amber-50"
+                >
+                  {t("land.unpublish")}
+                </button>
+              ) : (
+                <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-500">
+                  {t("land.draft")}
+                </span>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 

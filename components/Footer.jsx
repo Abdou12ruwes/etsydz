@@ -27,6 +27,7 @@ export default function Footer() {
             <li><Link href="/categories" className="hover:text-emerald-700">{t("footer.categories")}</Link></li>
             <li><Link href="/sell" className="hover:text-emerald-700">{t("footer.sell")}</Link></li>
             <li><Link href="/about" className="hover:text-emerald-700">{t("footer.contact")}</Link></li>
+            <li><Link href="/complaints" className="hover:text-emerald-700">{t("cmp.title")}</Link></li>
           </ul>
         </nav>
 

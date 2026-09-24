@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import NotificationBell from "@/components/NotificationBell";
+import MessageIcon from "@/components/MessageIcon";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { LOCALES } from "@/lib/i18n";
 
@@ -185,6 +186,9 @@ export default function Header() {
             <span className="hidden md:block">
               <NotificationBell />
             </span>
+            <span className="hidden md:block">
+              <MessageIcon />
+            </span>
           </>
         )}
 
@@ -290,8 +294,9 @@ export default function Header() {
                 >
                   {t("auth.logout")}
                 </button>
-                <div className="flex justify-center py-1">
+                <div className="flex justify-center gap-2 py-1">
                   <NotificationBell onNavigate={() => setMenuOpen(false)} />
+                  <MessageIcon onNavigate={() => setMenuOpen(false)} />
                 </div>
               </>
             )}
