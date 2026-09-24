@@ -1,0 +1,125 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useLanguage } from "@/components/LanguageProvider";
+import { signedUpload, removeObject } from "@/lib/signedUpload";
+import { validateImageFile, formatBytes } from "@/lib/fileValidation";
+
+// Image upload (public bucket) with progress, cancel, retry, preview,
+// replace and remove. Calls onChange(url) with the public URL.
+export default function ImageUploader({ sellerId, value, onChange }) {
+  const { t } = useLanguage();
+  const [progress, setProgress] = useState(null);
+  const [error, setError] = useState("");
+  const [file, setFile] = useState(null);
+  const abortRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const startUpload = async (f) => {
+    setError("");
+    const check = validateImageFile(f.name, f.size, f.type);
+    if (!check.ok) {
+      setError(t(check.reason === "size" ? "up.tooLarge" : "up.badType"));
+      return;
+    }
+    const ext = f.name.toLowerCase().split(".").pop();
+    const path = `sellers/${sellerId}/images/${crypto.randomUUID()}.${ext}`;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setFile(f);
+    setProgress(0);
+    try {
+      await signedUpload({
+        bucket: "product-images",
+        path,
+        file: f,
+        signal: controller.signal,
+        onProgress: setProgress,
+      });
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "");
+      onChange(`${supabaseUrl}/storage/v1/object/public/product-images/${path}`);
+      setFile(null);
+      setProgress(null);
+    } catch (e) {
+      if (e?.reason === "cancelled") {
+        setError("");
+      } else {
+        setError(t("up.failed"));
+      }
+      setProgress(null);
+    }
+  };
+
+  const pick = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (f) startUpload(f);
+  };
+
+  const remove = async () => {
+    setError("");
+    try {
+      if (value && value.includes("/product-images/")) {
+        const path = value.split("/product-images/")[1];
+        if (path?.startsWith(`sellers/${sellerId}/`)) {
+          await removeObject({ bucket: "product-images", path });
+        }
+      }
+    } catch {
+      // URL is cleared regardless; orphan cleanup is best-effort.
+    }
+    onChange("");
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      {value ? (
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={value} alt="" className="h-16 w-16 rounded-xl border border-slate-200 object-cover" />
+          <button type="button" onClick={remove} className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-bold text-red-600 hover:border-red-300">
+            {t("up.remove")}
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={progress !== null}
+            className="h-10 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:border-emerald-500 disabled:opacity-60"
+          >
+            {t("up.uploadImage")}
+          </button>
+          <input ref={inputRef} type="file" accept="image/*" onChange={pick} className="hidden" aria-label={t("up.uploadImage")} />
+          {progress !== null && (
+            <>
+              <span className="text-xs font-bold text-slate-600" aria-live="polite">{progress}%</span>
+              <button type="button" onClick={() => abortRef.current?.abort()} className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600">
+                {t("up.cancel")}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {progress !== null && (
+        <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={progress} aria-valuemin="0" aria-valuemax="100">
+          <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} />
+        </div>
+      )}
+      {file && progress === null && !error && (
+        <p className="text-xs text-slate-500">{file.name} · {formatBytes(file.size)}</p>
+      )}
+      {error && (
+        <div className="flex items-center gap-2">
+          <p role="alert" className="text-xs font-medium text-red-600">{error}</p>
+          {file && (
+            <button type="button" onClick={() => startUpload(file)} className="h-7 rounded-lg border border-slate-200 px-2 text-xs font-bold text-slate-600">
+              {t("up.retry")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

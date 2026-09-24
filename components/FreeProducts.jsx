@@ -1,0 +1,75 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useLanguage } from "@/components/LanguageProvider";
+import { getSupabaseClient } from "@/lib/supabaseClient";
+import ProductCard from "@/components/ProductCard";
+
+// Free products (price = 0). Efficient single query: DB-side filter + limit.
+export default function FreeProducts() {
+  const { t } = useLanguage();
+  const [state, setState] = useState({ status: "loading", items: [], stores: {} });
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const supabase = getSupabaseClient();
+        if (!supabase) throw new Error("Supabase not configured");
+        const { data: items, error } = await supabase
+          .from("products")
+          .select(
+            "id,title,slug,price,currency,image_url,product_format,seller_id,external_checkout_url,created_at"
+          )
+          .eq("status", "published")
+          .eq("price", 0)
+          .is("deleted_at", null)
+          .eq("is_archived", false)
+          .order("created_at", { ascending: false })
+          .limit(8);
+        if (error) throw error;
+        const ids = [...new Set((items || []).map((p) => p.seller_id).filter(Boolean))];
+        let stores = {};
+        if (ids.length > 0) {
+          const { data: sellers } = await supabase.from("sellers").select("id,store_name,status,closed_at").in("id", ids);
+          for (const s of sellers || []) {
+            if (s.status === "approved" && !s.closed_at) stores[s.id] = s.store_name;
+          }
+        }
+        if (!cancelled) setState({ status: "ready", items: (items || []).filter((p) => stores[p.seller_id]), stores });
+      } catch {
+        if (!cancelled) setState({ status: "error", items: [], stores: {} });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (state.status === "ready" && state.items.length === 0) return null;
+  if (state.status === "error") return null;
+
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6" aria-labelledby="free-heading">
+      <div className="mb-8 text-center">
+        <h2 id="free-heading" className="text-2xl font-black text-slate-900 sm:text-3xl">
+          {t("disc.freeTitle")}
+        </h2>
+        <p className="mt-2 text-sm text-slate-500 sm:text-base">{t("disc.freeSubtitle")}</p>
+      </div>
+      {state.status === "loading" ? (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-100" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {state.items.map((p) => (
+            <ProductCard key={p.id} product={p} storeName={state.stores[p.seller_id]} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

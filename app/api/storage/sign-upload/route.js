@@ -1,0 +1,46 @@
+import { NextResponse } from "next/server";
+import { requireUser, requireSeller } from "@/lib/serverAuth";
+import { validateImageFile, validateProductFile } from "@/lib/fileValidation";
+
+const BUCKETS = ["product-images", "product-files"];
+
+// Mint a signed upload URL after verifying the caller owns the seller folder
+// in the path: sellers/{sellerId}/... Never trust client ownership claims.
+export async function POST(request) {
+  const auth = await requireUser(request);
+  if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const { user, admin } = auth;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "bad-request" }, { status: 400 });
+  }
+  const { bucket, path, fileName, fileSize, mime } = body || {};
+  if (!BUCKETS.includes(bucket) || typeof path !== "string") {
+    return NextResponse.json({ error: "bad-request" }, { status: 400 });
+  }
+  if (path.includes("..") || !path.startsWith("sellers/")) {
+    return NextResponse.json({ error: "bad-path" }, { status: 403 });
+  }
+  const sellerId = path.split("/")[1];
+  const seller = await requireSeller(admin, user.id);
+  if (!seller || seller.id !== sellerId) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const check =
+    bucket === "product-images"
+      ? validateImageFile(fileName, fileSize, mime)
+      : validateProductFile(fileName, fileSize, mime);
+  if (!check.ok) {
+    return NextResponse.json({ error: `invalid-file-${check.reason}` }, { status: 400 });
+  }
+
+  const { data, error } = await admin.storage.from(bucket).createSignedUploadUrl(path);
+  if (error || !data?.signedUrl) {
+    return NextResponse.json({ error: "sign-failed" }, { status: 500 });
+  }
+  return NextResponse.json({ signedUrl: data.signedUrl });
+}

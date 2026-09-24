@@ -1,0 +1,100 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useLanguage } from "@/components/LanguageProvider";
+import { getSupabaseClient } from "@/lib/supabaseClient";
+import ProductCard from "@/components/ProductCard";
+
+export default function ProductsSection() {
+  const { t } = useLanguage();
+  const [state, setState] = useState({ status: "loading", items: [], stores: {} });
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setState({ status: "loading", items: [], stores: {} });
+      try {
+        const supabase = getSupabaseClient();
+        if (!supabase) throw new Error("Supabase not configured");
+        const { data: products, error } = await supabase
+          .from("products")
+          .select(
+            "id,title,slug,price,currency,image_url,product_format,seller_id,external_checkout_url,created_at"
+          )
+          .eq("status", "published")
+          .is("deleted_at", null)
+          .eq("is_archived", false)
+          .order("created_at", { ascending: false })
+          .limit(8);
+        if (error) throw error;
+
+        const sellerIds = [...new Set((products || []).map((p) => p.seller_id).filter(Boolean))];
+        let stores = {};
+        if (sellerIds.length > 0) {
+          const { data: sellers } = await supabase
+            .from("sellers")
+            .select("id,store_name,status,closed_at")
+            .in("id", sellerIds);
+          for (const s of sellers || []) {
+            if (s.status === "approved" && !s.closed_at) stores[s.id] = s.store_name;
+          }
+        }
+        // Public marketplace shows only eligible stores; the rest stay hidden.
+        const visible = (products || []).filter((p) => stores[p.seller_id]);
+        if (!cancelled) setState({ status: "ready", items: visible, stores });
+      } catch {
+        if (!cancelled) setState({ status: "error", items: [], stores: {} });
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <section className="border-y border-slate-200 bg-slate-50" aria-labelledby="products-heading">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+        <div className="mb-8 text-center">
+          <h2 id="products-heading" className="text-2xl font-black text-slate-900 sm:text-3xl">
+            {t("products.title")}
+          </h2>
+          <p className="mt-2 text-sm text-slate-500 sm:text-base">{t("products.subtitle")}</p>
+        </div>
+
+        {state.status === "loading" && (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-72 animate-pulse rounded-2xl bg-white" />
+            ))}
+          </div>
+        )}
+
+        {state.status === "error" && (
+          <div className="mx-auto max-w-md rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+            <p className="text-sm font-medium text-red-700">{t("products.error")}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-3 rounded-full bg-red-600 px-5 py-2 text-sm font-bold text-white hover:bg-red-700"
+            >
+              {t("common.retry")}
+            </button>
+          </div>
+        )}
+
+        {state.status === "ready" && state.items.length === 0 && (
+          <p className="text-center text-sm text-slate-500">{t("products.empty")}</p>
+        )}
+
+        {state.status === "ready" && state.items.length > 0 && (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {state.items.map((p) => (
+              <ProductCard key={p.id} product={p} storeName={state.stores[p.seller_id]} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
