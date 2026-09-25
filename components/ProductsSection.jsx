@@ -19,7 +19,7 @@ export default function ProductsSection() {
         const { data: products, error } = await supabase
           .from("products")
           .select(
-            "id,title,slug,price,currency,image_url,product_format,seller_id,external_checkout_url,created_at"
+            "id,title,slug,price,currency,image_url,product_format,seller_id,external_checkout_url,created_at,product_type,discount_price,stock_quantity"
           )
           .eq("status", "published")
           .is("deleted_at", null)
@@ -32,7 +32,7 @@ export default function ProductsSection() {
         let stores = {};
         if (sellerIds.length > 0) {
           const { data: sellers } = await supabase
-            .from("sellers")
+            .from("public_sellers")
             .select("id,store_name,status,closed_at")
             .in("id", sellerIds);
           for (const s of sellers || []) {
@@ -53,26 +53,26 @@ export default function ProductsSection() {
   }, []);
 
   return (
-    <section className="border-y border-slate-200 bg-slate-50" aria-labelledby="products-heading">
+    <section className="border-y border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" aria-labelledby="products-heading">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
         <div className="mb-8 text-center">
-          <h2 id="products-heading" className="text-2xl font-black text-slate-900 sm:text-3xl">
+          <h2 id="products-heading" className="text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">
             {t("products.title")}
           </h2>
-          <p className="mt-2 text-sm text-slate-500 sm:text-base">{t("products.subtitle")}</p>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 sm:text-base">{t("products.subtitle")}</p>
         </div>
 
         {state.status === "loading" && (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-72 animate-pulse rounded-2xl bg-white" />
+              <div key={i} className="h-72 animate-pulse rounded-2xl bg-white dark:bg-slate-900" />
             ))}
           </div>
         )}
 
         {state.status === "error" && (
-          <div className="mx-auto max-w-md rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-            <p className="text-sm font-medium text-red-700">{t("products.error")}</p>
+          <div className="mx-auto max-w-md rounded-2xl border border-red-200 bg-red-50 dark:bg-red-950 p-6 text-center">
+            <p className="text-sm font-medium text-red-700 dark:text-red-400">{t("products.error")}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
@@ -84,7 +84,7 @@ export default function ProductsSection() {
         )}
 
         {state.status === "ready" && state.items.length === 0 && (
-          <p className="text-center text-sm text-slate-500">{t("products.empty")}</p>
+          <p className="text-center text-sm text-slate-500 dark:text-slate-400">{t("products.empty")}</p>
         )}
 
         {state.status === "ready" && state.items.length > 0 && (

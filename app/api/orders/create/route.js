@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/lib/requestGuard";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { createNotification } from "@/lib/notifyServer";
@@ -7,17 +8,70 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SPAM_WINDOW_MS = 60 * 60 * 1000;
 const SPAM_MAX = 5;
 
+// M-3 guest-order spam mitigation (defense in depth, all server-side):
+// phone rotation alone must not bypass throttling, so volume is ALSO
+// capped per product and per request source. No CAPTCHA provider exists
+// in this project (still recommended as further hardening); no IP is
+// stored (in-memory attempt log only, never persisted or logged).
+const PRODUCT_GUEST_MAX = 20; // guest (buyer_id null) orders per product/hour
+const PRODUCT_USER_MAX = 100; // authenticated orders per product/hour
+const IP_WINDOW_MS = 10 * 60 * 1000;
+const IP_MAX = 20; // order attempts per source IP per 10 minutes
+const ipHits = new Map(); // ip -> array of epoch ms (best-effort, per instance)
+
+// Server-observed source identifier. Takes the RIGHTMOST X-Forwarded-For
+// entry (the one appended by the closest edge proxy) and ignores everything
+// to its left, so a client-supplied fake entry can never override the real
+// one under a single-edge-proxy deployment (e.g. Render in front of Node).
+// If no forwarding header exists (direct Node), no source throttle applies;
+// the phone + per-product database caps below still hold. Returns "" when
+// unknown rather than trusting an arbitrary client header.
+function sourceIp(request) {
+  try {
+    const xff = request.headers.get("x-forwarded-for") || "";
+    const parts = xff
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      const ip = parts[parts.length - 1].slice(0, 64);
+      if (/^[0-9a-fA-F.:]+$/.test(ip)) return ip;
+      return "";
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+function ipAllowed(ip) {
+  if (!ip) return true; // unknown source: other layers still apply
+  const now = Date.now();
+  const arr = (ipHits.get(ip) || []).filter((t) => now - t < IP_WINDOW_MS);
+  if (arr.length >= IP_MAX) return false;
+  arr.push(now);
+  if (ipHits.size > 5000) {
+    const oldest = [...ipHits.entries()].sort((a, b) => a[1][0] - b[1][0])[0];
+    ipHits.delete(oldest[0]);
+  }
+  ipHits.set(ip, arr);
+  return true;
+}
+
 // Guest-capable order creation. Price, seller and landing ownership are
 // ALWAYS re-derived server-side from the database; client price/seller
 // values are ignored entirely. Authenticated buyers are linked when a
 // valid Bearer token is provided, otherwise the order is a guest order.
 export async function POST(request) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
+  // L-11: bounded body reader (64KB cap) — never buffers unbounded input.
+  const parsedBody = await readJsonBody(request);
+  if (parsedBody.status === "too-large") {
+    return NextResponse.json({ error: "too-large" }, { status: 413 });
+  }
+  if (parsedBody.status !== "ok") {
     return NextResponse.json({ error: "bad-request" }, { status: 400 });
   }
+  const body = parsedBody.value;
   const {
     landingSlug,
     fullName,
@@ -100,7 +154,9 @@ export async function POST(request) {
   const unitPrice = Number(product.price);
   const total = Math.round(unitPrice * qty * 100) / 100;
 
-  // Light anti-spam: cap orders per phone+product per hour.
+  // Light anti-spam: cap orders per phone+product per hour (kept as the
+  // second layer), plus per-product volume caps that phone/email rotation
+  // cannot bypass, plus a best-effort per-source attempt cap.
   const since = new Date(Date.now() - SPAM_WINDOW_MS).toISOString();
   const { count: recent } = await admin
     .from("orders")
@@ -109,6 +165,23 @@ export async function POST(request) {
     .eq("buyer_phone", phoneNum)
     .gte("created_at", since);
   if ((recent || 0) >= SPAM_MAX) {
+    return NextResponse.json({ error: "rate-limited" }, { status: 429 });
+  }
+
+  // Per-product volume cap (unbypassable by rotating phones/emails: it
+  // counts rows, not identifiers). Guests share a lower budget than
+  // authenticated buyers, whose accounts are traceable.
+  const { count: productRecent } = await admin
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("product_id", product.id)
+    .gte("created_at", since);
+  const productCap = buyerId ? PRODUCT_USER_MAX : PRODUCT_GUEST_MAX;
+  if ((productRecent || 0) >= productCap) {
+    return NextResponse.json({ error: "rate-limited" }, { status: 429 });
+  }
+
+  if (!ipAllowed(sourceIp(request))) {
     return NextResponse.json({ error: "rate-limited" }, { status: 429 });
   }
 

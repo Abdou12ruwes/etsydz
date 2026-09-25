@@ -41,23 +41,23 @@ export default function CategoriesSection() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6" aria-labelledby="categories-heading">
       <div className="mb-8 text-center">
-        <h2 id="categories-heading" className="text-2xl font-black text-slate-900 sm:text-3xl">
+        <h2 id="categories-heading" className="text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">
           {t("categories.title")}
         </h2>
-        <p className="mt-2 text-sm text-slate-500 sm:text-base">{t("categories.subtitle")}</p>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 sm:text-base">{t("categories.subtitle")}</p>
       </div>
 
       {state.status === "loading" && (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100" />
+            <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
           ))}
         </div>
       )}
 
       {state.status === "error" && (
-        <div className="mx-auto max-w-md rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-          <p className="text-sm font-medium text-red-700">{t("categories.error")}</p>
+        <div className="mx-auto max-w-md rounded-2xl border border-red-200 bg-red-50 dark:bg-red-950 p-6 text-center">
+          <p className="text-sm font-medium text-red-700 dark:text-red-400">{t("categories.error")}</p>
           <button
             type="button"
             onClick={() => window.location.reload()}
@@ -69,7 +69,7 @@ export default function CategoriesSection() {
       )}
 
       {state.status === "ready" && state.items.length === 0 && (
-        <p className="text-center text-sm text-slate-500">{t("categories.empty")}</p>
+        <p className="text-center text-sm text-slate-500 dark:text-slate-400">{t("categories.empty")}</p>
       )}
 
       {state.status === "ready" && state.items.length > 0 && (
@@ -78,15 +78,15 @@ export default function CategoriesSection() {
             <Link
               key={cat.id}
               href={`/products?category=${encodeURIComponent(cat.slug)}`}
-              className="group rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-md"
+              className="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-md"
             >
               <span
                 aria-hidden="true"
-                className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-xl text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white"
+                className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-xl text-emerald-700 dark:text-emerald-400 transition-colors group-hover:bg-emerald-600 group-hover:text-white"
               >
                 {["◈", "⬣", "⬢", "✦", "❖", "⬔"][i % 6]}
               </span>
-              <span className="block text-sm font-bold text-slate-900">
+              <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">
                 {categoryName(cat, lang)}
               </span>
             </Link>

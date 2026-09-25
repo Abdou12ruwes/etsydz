@@ -13,16 +13,16 @@ export default function HowItWorks() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6" aria-labelledby="how-heading">
       <div className="mb-8 text-center">
-        <h2 id="how-heading" className="text-2xl font-black text-slate-900 sm:text-3xl">
+        <h2 id="how-heading" className="text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">
           {t("how.title")}
         </h2>
-        <p className="mt-2 text-sm text-slate-500 sm:text-base">{t("how.subtitle")}</p>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 sm:text-base">{t("how.subtitle")}</p>
       </div>
       <ol className="grid gap-5 md:grid-cols-3">
         {steps.map((s) => (
           <li
             key={s.n}
-            className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm"
+            className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 text-center shadow-sm"
           >
             <span
               aria-hidden="true"
@@ -30,8 +30,8 @@ export default function HowItWorks() {
             >
               {s.n}
             </span>
-            <h3 className="text-base font-extrabold text-slate-900">{s.title}</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-500">{s.text}</p>
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">{s.title}</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">{s.text}</p>
           </li>
         ))}
       </ol>

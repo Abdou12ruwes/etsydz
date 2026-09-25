@@ -151,7 +151,7 @@ function TrashContent() {
   if (phase === "loading" || phase === "error") {
     return (
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-14 text-center sm:px-6">
-        <p className="text-sm text-slate-500">{t("dash.loading")}</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t("dash.loading")}</p>
       </main>
     );
   }
@@ -159,7 +159,7 @@ function TrashContent() {
   if (phase === "no-store") {
     return (
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-14 text-center sm:px-6">
-        <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm font-medium text-slate-700">
+        <p className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 text-sm font-medium text-slate-700 dark:text-slate-300">
           {t("dash.noStore")}
         </p>
         <Link href="/sell" className="mt-5 inline-block rounded-full bg-emerald-600 px-7 py-3 text-sm font-bold text-white">
@@ -171,38 +171,38 @@ function TrashContent() {
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="text-2xl font-black text-slate-900">{t("trash.title")}</h1>
+      <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100">{t("trash.title")}</h1>
       {notice && (
-        <p role="status" className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <p role="status" className="mt-4 rounded-xl bg-emerald-50 dark:bg-emerald-950 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
           {notice}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-400">
           {error}
         </p>
       )}
       {items.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">
+        <p className="mt-6 rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
           {t("trash.empty")}
         </p>
       ) : (
         <div className="mt-6 space-y-4">
           {items.map((p) => (
-            <article key={p.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="truncate text-sm font-extrabold text-slate-900">{p.title}</h2>
-              <p className="mt-1 text-xs text-slate-500">
+            <article key={p.id} className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
+              <h2 className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">{p.title}</h2>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 {t("trash.originalStatus")}: {t(`prod.status.${p.previous_status || p.status}`)} ·{" "}
                 {t("trash.deletedOn")}: {new Date(p.deleted_at).toLocaleDateString()} ·{" "}
                 {p.is_archived ? (
-                  <span className="font-bold text-slate-700">{t("trash.archived")}</span>
+                  <span className="font-bold text-slate-700 dark:text-slate-300">{t("trash.archived")}</span>
                 ) : (
                   <span>{t("trash.daysLeft")}: {daysLeft(p.deleted_at)}</span>
                 )} ·{" "}
                 {p.file_path ? t("trash.fileKept") : p.file_name ? t("trash.fileGone") : "–"}
               </p>
               {p.is_archived && (
-                <p className="mt-2 rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-500">
+                <p className="mt-2 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
                   {t("trash.archivedNote")}
                 </p>
               )}
@@ -220,7 +220,7 @@ function TrashContent() {
                 </div>
               )}
               {uploads[p.id] && (
-                <p className="mt-2 text-xs font-bold text-emerald-700">
+                <p className="mt-2 text-xs font-bold text-emerald-700 dark:text-emerald-400">
                   {uploads[p.id].name} ✓
                 </p>
               )}
@@ -237,7 +237,7 @@ function TrashContent() {
           ))}
         </div>
       )}
-      <Link href="/seller" className="mt-6 inline-block text-sm font-bold text-emerald-700 hover:underline">
+      <Link href="/seller" className="mt-6 inline-block text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
         ← {t("dash.title")}
       </Link>
     </main>
@@ -248,7 +248,7 @@ export default function TrashPage() {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white">
+        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
           <Header />
           <TrashContent />
           <Footer />

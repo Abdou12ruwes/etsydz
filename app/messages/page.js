@@ -49,8 +49,8 @@ function InboxContent() {
         const [msgRes, prodRes, sellRes, profRes] = await Promise.all([
           supabase.from("messages").select("id,conversation_id,sender_id,body,created_at,read_at").in("conversation_id", convIds).order("created_at", { ascending: false }).limit(300),
           supabase.from("products").select("id,title,slug").in("id", [...new Set(list.map((c) => c.product_id))]),
-          supabase.from("sellers").select("id,store_name,slug").in("id", [...new Set(list.map((c) => c.seller_id))]),
-          supabase.from("profiles").select("id,full_name").in("id", [...new Set(list.map((c) => c.buyer_id))]),
+          supabase.from("public_sellers").select("id,store_name,slug").in("id", [...new Set(list.map((c) => c.seller_id))]),
+          supabase.from("public_profile_names").select("id,full_name").in("id", [...new Set(list.map((c) => c.buyer_id))]),
         ]);
         if (cancelled) return;
         const prodMap = {};
@@ -90,17 +90,17 @@ function InboxContent() {
   if (phase === "loading") {
     return (
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 text-center sm:px-6">
-        <p className="text-sm text-slate-500">{t("msg.loading")}</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t("msg.loading")}</p>
       </main>
     );
   }
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="text-2xl font-black text-slate-900">{t("msg.title")}</h1>
+      <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100">{t("msg.title")}</h1>
       {phase === "error" || items.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-          <p className="text-sm text-slate-500">{t("msg.empty")}</p>
+        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-8 text-center">
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t("msg.empty")}</p>
           <Link href="/products" className="mt-4 inline-block rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white">
             {t("msg.browse")}
           </Link>
@@ -111,24 +111,24 @@ function InboxContent() {
             <li key={c.id}>
               <Link
                 href={`/messages/${c.id}`}
-                className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-emerald-500"
+                className="flex gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm hover:border-emerald-500"
               >
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-lg">
+                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950 text-lg">
                   {c.iAmBuyer ? "🏪" : "👤"}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-extrabold text-slate-900">{c.otherName}</span>
+                    <span className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">{c.otherName}</span>
                     {c.unread > 0 && (
                       <span className="shrink-0 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black text-white">
                         {c.unread}
                       </span>
                     )}
-                    <span className="ms-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                    <span className="ms-auto shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
                       {t(`msg.status.${c.status}`)}
                     </span>
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-slate-500">
+                  <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
                     {c.product?.title || ""} · {c.last ? c.last.body.slice(0, 80) : "…"}
                   </span>
                 </span>
@@ -145,7 +145,7 @@ export default function MessagesPage() {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white">
+        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
           <Header />
           <InboxContent />
           <Footer />

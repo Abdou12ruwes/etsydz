@@ -62,14 +62,14 @@ function SignupForm() {
   };
 
   const inputCls =
-    "h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white";
+    "h-12 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500 focus:bg-white";
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 py-14 sm:px-6">
-      <h1 className="text-center text-2xl font-black text-slate-900">{t("auth.signupTitle")}</h1>
-      <form onSubmit={submit} className="mt-8 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" noValidate>
+      <h1 className="text-center text-2xl font-black text-slate-900 dark:text-slate-100">{t("auth.signupTitle")}</h1>
+      <form onSubmit={submit} className="anim-fade-up mt-8 flex flex-col gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm" noValidate>
         <div>
-          <label htmlFor="signup-name" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="signup-name" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("auth.fullName")}
           </label>
           <input
@@ -82,7 +82,7 @@ function SignupForm() {
           />
         </div>
         <div>
-          <label htmlFor="signup-email" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="signup-email" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("auth.email")}
           </label>
           <input
@@ -96,7 +96,7 @@ function SignupForm() {
           />
         </div>
         <div>
-          <label htmlFor="signup-password" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="signup-password" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("auth.password")}
           </label>
           <input
@@ -110,7 +110,7 @@ function SignupForm() {
           />
         </div>
         <div>
-          <label htmlFor="signup-confirm" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="signup-confirm" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("auth.confirmPassword")}
           </label>
           <input
@@ -124,25 +124,25 @@ function SignupForm() {
           />
         </div>
         {error && (
-          <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          <p role="alert" className="rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-400">
             {error}
           </p>
         )}
         {notice && (
-          <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          <p role="status" className="rounded-xl bg-emerald-50 dark:bg-emerald-950 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
             {notice}
           </p>
         )}
         <button
           type="submit"
           disabled={busy}
-          className="h-12 rounded-xl bg-emerald-600 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+          className="pressable h-12 rounded-xl bg-emerald-600 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
         >
           {busy ? "..." : t("auth.signupButton")}
         </button>
-        <p className="text-center text-sm text-slate-500">
+        <p className="text-center text-sm text-slate-500 dark:text-slate-400">
           {t("auth.hasAccount")}{" "}
-          <Link href="/login" className="font-bold text-emerald-700 hover:underline">
+          <Link href="/login" className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
             {t("auth.loginButton")}
           </Link>
         </p>
@@ -155,7 +155,7 @@ export default function SignupPage() {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white">
+        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
           <Header />
           <SignupForm />
           <Footer />

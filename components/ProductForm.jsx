@@ -125,42 +125,42 @@ export default function ProductForm({
   };
 
   const inputCls =
-    "h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white";
+    "h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500 focus:bg-white";
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" noValidate>
-      <h3 className="text-base font-extrabold text-slate-900">
+    <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6" noValidate>
+      <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
         {initial ? t("dash.editProduct") : t("dash.newProduct")}
       </h3>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="pf-title" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="pf-title" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("prod.title")}
           </label>
           <input id="pf-title" value={form.title} onChange={set("title")} maxLength={160} className={inputCls} />
         </div>
         <div>
-          <label htmlFor="pf-slug" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="pf-slug" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("prod.slug")}
           </label>
           <input id="pf-slug" value={form.slug} onChange={set("slug")} maxLength={160} className={inputCls} dir="ltr" />
         </div>
       </div>
       <div>
-        <label htmlFor="pf-desc" className="mb-1.5 block text-sm font-semibold text-slate-700">
+        <label htmlFor="pf-desc" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
           {t("prod.description")}
         </label>
-        <textarea id="pf-desc" value={form.description} onChange={set("description")} rows={4} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+        <textarea id="pf-desc" value={form.description} onChange={set("description")} rows={4} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label htmlFor="pf-price" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="pf-price" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("prod.price")}
           </label>
           <input id="pf-price" type="number" min="0" step="0.01" value={form.price} onChange={set("price")} className={inputCls} dir="ltr" />
         </div>
         <div>
-          <label htmlFor="pf-currency" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="pf-currency" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("prod.currency")}
           </label>
           <select id="pf-currency" value={form.currency} onChange={set("currency")} className={inputCls}>
@@ -170,7 +170,7 @@ export default function ProductForm({
           </select>
         </div>
         <div>
-          <label htmlFor="pf-status" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="pf-status" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("prod.status")}
           </label>
           <select
@@ -189,7 +189,7 @@ export default function ProductForm({
         </div>
       </div>
       <div>
-        <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+        <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
           {t("prod.image")}
         </span>
         <ImageUploader
@@ -208,7 +208,7 @@ export default function ProductForm({
         />
       </div>
       <div>
-        <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+        <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
           {t("up.uploadFile")}
         </span>
         <FileUploader
@@ -225,13 +225,13 @@ export default function ProductForm({
         />
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="pf-checkout" className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <label htmlFor="pf-checkout" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               {t("prod.checkout")}
             </label>
             <input id="pf-checkout" type="url" value={form.external_checkout_url} onChange={set("external_checkout_url")} placeholder="https://" className={inputCls} dir="ltr" />
           </div>
           <div>
-            <label htmlFor="pf-format" className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <label htmlFor="pf-format" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               {t("prod.format")}
             </label>
             <input id="pf-format" value={form.product_format} onChange={set("product_format")} maxLength={60} className={inputCls} />
@@ -240,13 +240,13 @@ export default function ProductForm({
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="pf-size" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="pf-size" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("prod.fileSize")}
           </label>
           <input id="pf-size" value={form.file_size} onChange={set("file_size")} maxLength={40} className={inputCls} />
         </div>
         <div>
-          <label htmlFor="pf-category" className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <label htmlFor="pf-category" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("prod.category")}
           </label>
           <select id="pf-category" value={form.category_id} onChange={set("category_id")} className={inputCls}>
@@ -258,13 +258,13 @@ export default function ProductForm({
         </div>
       </div>
       <div>
-        <label htmlFor="pf-tags" className="mb-1.5 block text-sm font-semibold text-slate-700">
+        <label htmlFor="pf-tags" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
           {t("prod.tags")}
         </label>
         <input id="pf-tags" value={form.tags} onChange={set("tags")} className={inputCls} dir="ltr" />
       </div>
       {(error || serverError) && (
-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-400">
           {error || serverError}
         </p>
       )}
@@ -279,7 +279,7 @@ export default function ProductForm({
         <button
           type="button"
           onClick={onCancel}
-          className="h-11 rounded-xl border border-slate-200 px-6 text-sm font-semibold text-slate-700 hover:border-slate-300"
+          className="h-11 rounded-xl border border-slate-200 dark:border-slate-700 px-6 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:border-slate-300"
         >
           {t("dash.cancel")}
         </button>

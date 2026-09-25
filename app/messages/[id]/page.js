@@ -29,9 +29,12 @@ function ThreadContent({ conversationId }) {
     if (!supabase || !user) return null;
     const { data: c } = await supabase.from("conversations").select("*").eq("id", conversationId).maybeSingle();
     if (!c) return { denied: true };
-    const { data: seller } = await supabase.from("sellers").select("id,user_id,store_name,slug").eq("id", c.seller_id).maybeSingle();
+    const { data: seller } = await supabase.from("public_sellers").select("id,store_name,slug").eq("id", c.seller_id).maybeSingle();
+    // Seller identity without exposing seller.user_id: compare the
+    // conversation store against the caller's own store record.
+    const { data: mine } = await supabase.from("sellers").select("id").eq("user_id", user.id).maybeSingle();
     const iAmBuyer = c.buyer_id === user.id;
-    const iAmSeller = seller?.user_id === user.id;
+    const iAmSeller = mine?.id === c.seller_id;
     if (!iAmBuyer && !iAmSeller) return { denied: true };
     const [{ data: prod }, { data: msgs }] = await Promise.all([
       supabase.from("products").select("id,title,slug").eq("id", c.product_id).maybeSingle(),
@@ -41,7 +44,7 @@ function ThreadContent({ conversationId }) {
     if (iAmBuyer) {
       name = seller?.store_name || "";
     } else {
-      const { data: prof } = await supabase.from("profiles").select("full_name").eq("id", c.buyer_id).maybeSingle();
+      const { data: prof } = await supabase.from("public_profile_names").select("full_name").eq("id", c.buyer_id).maybeSingle();
       name = prof?.full_name || t("rev.anonymous");
     }
     // Mark received messages as read (receiver-only RLS + immutability trigger).
@@ -158,7 +161,7 @@ function ThreadContent({ conversationId }) {
   if (phase === "loading") {
     return (
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 text-center sm:px-6">
-        <p className="text-sm text-slate-500">{t("msg.loading")}</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t("msg.loading")}</p>
       </main>
     );
   }
@@ -166,7 +169,7 @@ function ThreadContent({ conversationId }) {
   if (phase === "denied" || !conv) {
     return (
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-20 text-center sm:px-6">
-        <p className="text-sm font-medium text-slate-600">{t("pd.notFound")}</p>
+        <p className="text-sm font-medium text-slate-600 dark:text-slate-400">{t("pd.notFound")}</p>
         <Link href="/messages" className="mt-6 inline-block rounded-full bg-emerald-600 px-7 py-3 text-sm font-bold text-white">
           {t("msg.title")}
         </Link>
@@ -179,7 +182,7 @@ function ThreadContent({ conversationId }) {
   if (!user) {
     return (
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 text-center sm:px-6">
-        <p className="text-sm text-slate-500">{t("msg.loading")}</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t("msg.loading")}</p>
       </main>
     );
   }
@@ -188,27 +191,27 @@ function ThreadContent({ conversationId }) {
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6 sm:px-6">
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-        <Link href="/messages" className="text-slate-500 hover:text-emerald-700" aria-label="←">←</Link>
+      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
+        <Link href="/messages" className="text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400" aria-label="←">←</Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-extrabold text-slate-900">{otherName}</h1>
-          <p className="truncate text-xs text-slate-500">
+          <h1 className="truncate text-base font-extrabold text-slate-900 dark:text-slate-100">{otherName}</h1>
+          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
             {product?.title || ""} · {t(`msg.status.${conv.status}`)}
           </p>
         </div>
         {!closed && (
           confirmClose ? (
             <span className="flex items-center gap-1.5">
-              <span className="hidden text-xs font-semibold text-red-700 sm:inline">{t("msg.confirmClose")}</span>
+              <span className="hidden text-xs font-semibold text-red-700 dark:text-red-400 sm:inline">{t("msg.confirmClose")}</span>
               <button type="button" onClick={close} className="h-8 rounded-lg bg-red-600 px-3 text-xs font-bold text-white">
                 {t("dash.confirmYes")}
               </button>
-              <button type="button" onClick={() => setConfirmClose(false)} className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600">
+              <button type="button" onClick={() => setConfirmClose(false)} className="h-8 rounded-lg border border-slate-200 dark:border-slate-700 px-3 text-xs font-semibold text-slate-600 dark:text-slate-400">
                 {t("dash.confirmNo")}
               </button>
             </span>
           ) : (
-            <button type="button" onClick={() => setConfirmClose(true)} className="h-8 shrink-0 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:border-red-300 hover:text-red-600">
+            <button type="button" onClick={() => setConfirmClose(true)} className="h-8 shrink-0 rounded-lg border border-slate-200 dark:border-slate-700 px-3 text-xs font-bold text-slate-600 dark:text-slate-400 hover:border-red-300 hover:text-red-600 dark:hover:text-red-400">
               {t("msg.close")}
             </button>
           )
@@ -220,9 +223,9 @@ function ThreadContent({ conversationId }) {
           const mine = m.sender_id === user.id;
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-6 ${mine ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-800"}`}>
+              <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-6 ${mine ? "bg-emerald-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200"}`}>
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                <p className={`mt-1 text-[10px] ${mine ? "text-emerald-100" : "text-slate-400"}`}>
+                <p className={`mt-1 text-[10px] ${mine ? "text-emerald-100" : "text-slate-400 dark:text-slate-500"}`}>
                   {new Date(m.created_at).toLocaleString()}
                   {mine && m.read_at ? " ✓✓" : ""}
                 </p>
@@ -234,11 +237,11 @@ function ThreadContent({ conversationId }) {
       </div>
 
       {closed ? (
-        <p className="rounded-xl bg-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-500">
+        <p className="rounded-xl bg-slate-100 dark:bg-slate-800 px-4 py-3 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
           {t("msg.closed")}
         </p>
       ) : (
-        <form onSubmit={send} className="flex gap-2 border-t border-slate-200 pt-3">
+        <form onSubmit={send} className="flex gap-2 border-t border-slate-200 dark:border-slate-700 pt-3">
           <label htmlFor="msg-draft" className="sr-only">{t("msg.placeholder")}</label>
           <textarea
             id="msg-draft"
@@ -247,7 +250,7 @@ function ThreadContent({ conversationId }) {
             placeholder={t("msg.placeholder")}
             rows={2}
             maxLength={2000}
-            className="min-w-0 flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+            className="min-w-0 flex-1 resize-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
           />
           <button
             type="submit"
@@ -259,7 +262,7 @@ function ThreadContent({ conversationId }) {
         </form>
       )}
       {error && (
-        <p role="alert" className="mt-2 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-2 rounded-xl bg-red-50 dark:bg-red-950 px-4 py-2.5 text-sm font-medium text-red-700 dark:text-red-400">
           {error}
         </p>
       )}
@@ -271,7 +274,7 @@ export default function ThreadPage({ params }) {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white">
+        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
           <Header />
           <ThreadLoader params={params} />
           <Footer />

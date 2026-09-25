@@ -20,8 +20,8 @@ function StoresDirectory() {
         if (!supabase) throw new Error("Supabase not configured");
         // Only approved open stores are publicly listed. RLS is respected.
         const { data: stores, error } = await supabase
-          .from("sellers")
-          .select("id,store_name,slug,description,logo_url")
+          .from("public_sellers")
+          .select("id,store_name,slug,description,logo_url,store_type")
           .eq("status", "approved")
           .is("closed_at", null)
           .order("created_at", { ascending: false });
@@ -51,20 +51,20 @@ function StoresDirectory() {
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="text-2xl font-black text-slate-900 sm:text-3xl">{t("stores.title")}</h1>
-      <p className="mt-2 text-sm text-slate-500 sm:text-base">{t("stores.subtitle")}</p>
+      <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">{t("stores.title")}</h1>
+      <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 sm:text-base">{t("stores.subtitle")}</p>
 
       {state.status === "loading" && (
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-100" />
+            <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
           ))}
         </div>
       )}
 
       {state.status === "error" && (
-        <div className="mx-auto mt-8 max-w-md rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-          <p className="text-sm font-medium text-red-700">{t("products.error")}</p>
+        <div className="mx-auto mt-8 max-w-md rounded-2xl border border-red-200 bg-red-50 dark:bg-red-950 p-6 text-center">
+          <p className="text-sm font-medium text-red-700 dark:text-red-400">{t("products.error")}</p>
           <button
             type="button"
             onClick={() => window.location.reload()}
@@ -76,7 +76,7 @@ function StoresDirectory() {
       )}
 
       {state.status === "ready" && state.stores.length === 0 && (
-        <p className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">
+        <p className="mt-8 rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
           {t("stores.empty")}
         </p>
       )}
@@ -87,7 +87,7 @@ function StoresDirectory() {
             <Link
               key={s.id}
               href={`/stores/${s.slug}`}
-              className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-md"
+              className="flex gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-md"
             >
               {s.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -95,7 +95,7 @@ function StoresDirectory() {
                   src={s.logo_url}
                   alt={s.store_name}
                   loading="lazy"
-                  className="h-16 w-16 shrink-0 rounded-2xl bg-slate-100 object-cover"
+                  className="h-16 w-16 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800 object-cover"
                 />
               ) : (
                 <span
@@ -106,16 +106,19 @@ function StoresDirectory() {
                 </span>
               )}
               <span className="min-w-0">
-                <span className="block truncate text-base font-extrabold text-slate-900">
+                <span className="block truncate text-base font-extrabold text-slate-900 dark:text-slate-100">
                   {s.store_name}
                 </span>
                 {s.description && (
-                  <span className="mt-1 line-clamp-2 block text-sm leading-6 text-slate-500">
+                  <span className="mt-1 line-clamp-2 block text-sm leading-6 text-slate-500 dark:text-slate-400">
                     {s.description}
                   </span>
                 )}
-                <span className="mt-1 block text-xs font-semibold text-emerald-700">
+                <span className="mt-1 block text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                   {s.productCount} {t("stores.products")}
+                </span>
+                <span className={`mt-1.5 inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white ${s.store_type === "physical" ? "bg-emerald-600" : "bg-sky-600"}`}>
+                  {s.store_type === "physical" ? t("store.physical") : t("store.digital")}
                 </span>
               </span>
             </Link>
@@ -130,7 +133,7 @@ export default function StoresPage() {
   return (
     <LanguageProvider>
       <AuthProvider>
-      <div className="flex min-h-screen flex-col bg-white">
+      <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
         <Header />
         <StoresDirectory />
         <Footer />

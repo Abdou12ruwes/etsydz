@@ -9,20 +9,21 @@ import FollowButton from "@/components/FollowButton";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { safeExternalUrl, safeImageUrl } from "@/lib/safeUrl";
 
 function Breadcrumbs({ trail }) {
   return (
-    <nav aria-label="Breadcrumb" className="mb-6 text-xs text-slate-500 sm:text-sm">
+    <nav aria-label="Breadcrumb" className="mb-6 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
       <ol className="flex flex-wrap items-center gap-1.5">
         {trail.map((item, i) => (
           <li key={i} className="flex items-center gap-1.5">
             {i > 0 && <span aria-hidden="true">→</span>}
             {item.href ? (
-              <Link href={item.href} className="hover:text-emerald-700">
+              <Link href={item.href} className="hover:text-emerald-700 dark:hover:text-emerald-400">
                 {item.label}
               </Link>
             ) : (
-              <span aria-current="page" className="font-semibold text-slate-800">
+              <span aria-current="page" className="font-semibold text-slate-800 dark:text-slate-200">
                 {item.label}
               </span>
             )}
@@ -44,8 +45,8 @@ function StoreDetail({ slug }) {
         const supabase = getSupabaseClient();
         if (!supabase) throw new Error("Supabase not configured");
         const { data: store } = await supabase
-          .from("sellers")
-          .select("id,store_name,slug,description,website_url,logo_url,banner_url,status,closed_at")
+          .from("public_sellers")
+          .select("id,store_name,slug,description,website_url,logo_url,banner_url,status,closed_at,store_type,facebook_url,tiktok_url")
           .eq("slug", slug)
           .maybeSingle();
         // Only approved open stores are publicly exposed. RLS is respected;
@@ -58,7 +59,7 @@ function StoreDetail({ slug }) {
         const { data: products } = await supabase
           .from("products")
           .select(
-            "id,title,slug,price,currency,image_url,product_format,seller_id,external_checkout_url,created_at"
+            "id,title,slug,price,currency,image_url,product_format,seller_id,external_checkout_url,created_at,product_type,discount_price,stock_quantity"
           )
           .eq("seller_id", store.id)
           .eq("status", "published")
@@ -79,10 +80,10 @@ function StoreDetail({ slug }) {
   if (state.status === "loading") {
     return (
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-14 sm:px-6">
-        <div className="h-48 animate-pulse rounded-3xl bg-slate-100" />
+        <div className="h-48 animate-pulse rounded-3xl bg-slate-100 dark:bg-slate-800" />
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-100" />
+            <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
           ))}
         </div>
       </main>
@@ -92,7 +93,7 @@ function StoreDetail({ slug }) {
   if (state.status === "not-found" || !state.store) {
     return (
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-20 text-center sm:px-6">
-        <p className="text-sm font-medium text-slate-600">{t("store.notFound")}</p>
+        <p className="text-sm font-medium text-slate-600 dark:text-slate-400">{t("store.notFound")}</p>
         <Link
           href="/stores"
           className="mt-6 inline-block rounded-full bg-emerald-600 px-7 py-3 text-sm font-bold text-white hover:bg-emerald-700"
@@ -104,6 +105,12 @@ function StoreDetail({ slug }) {
   }
 
   const { store, products } = state;
+  // Render-time URL safety (H-1): only https links become <a href>.
+  const facebookUrl = safeExternalUrl(store.facebook_url);
+  const tiktokUrl = safeExternalUrl(store.tiktok_url);
+  const websiteUrl = safeExternalUrl(store.website_url);
+  const bannerUrl = safeImageUrl(store.banner_url);
+  const logoUrl = safeImageUrl(store.logo_url);
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
@@ -115,20 +122,20 @@ function StoreDetail({ slug }) {
         ]}
       />
 
-      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        {store.banner_url ? (
+      <section className="overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+        {bannerUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={store.banner_url} alt="" aria-hidden="true" className="h-40 w-full object-cover sm:h-56" />
+          <img src={bannerUrl} alt="" aria-hidden="true" className="h-40 w-full object-cover sm:h-56" />
         ) : (
           <div aria-hidden="true" className="h-40 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 sm:h-56" />
         )}
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
-          {store.logo_url ? (
+          {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={store.logo_url}
+              src={logoUrl}
               alt={store.store_name}
-              className="-mt-14 h-20 w-20 shrink-0 rounded-2xl border-4 border-white bg-white object-cover shadow sm:-mt-16 sm:h-24 sm:w-24"
+              className="-mt-14 h-20 w-20 shrink-0 rounded-2xl border-4 border-white bg-white dark:bg-slate-900 object-cover shadow sm:-mt-16 sm:h-24 sm:w-24"
             />
           ) : (
             <span
@@ -139,22 +146,50 @@ function StoreDetail({ slug }) {
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-black text-slate-900 sm:text-2xl">{store.store_name}</h1>
-            <p className="mt-0.5 text-sm text-slate-500">
-              /{store.slug} · {products.length} {t("stores.products")}
+            <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">{store.store_name}</h1>
+            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+              <span dir="ltr">/{store.slug}</span>
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                {products.length} {t("stores.products")}
+              </span>
             </p>
             {store.description && (
-              <p className="mt-2 text-sm leading-6 text-slate-600">{store.description}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">{store.description}</p>
             )}
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:items-end">
             <FollowButton sellerId={store.id} />
-            {store.website_url && (
+            <span className={`rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wide text-white ${store.store_type === "physical" ? "bg-emerald-600" : "bg-sky-600"}`}>
+              {store.store_type === "physical" ? t("store.physical") : t("store.digital")}
+            </span>
+            <span className="flex flex-wrap gap-2">
+              {store.store_type === "physical" && facebookUrl && (
+                <a
+                  href={facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400"
+                >
+                  {t("store.facebook")}
+                </a>
+              )}
+              {store.store_type === "physical" && tiktokUrl && (
+                <a
+                  href={tiktokUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400"
+                >
+                  {t("store.tiktok")}
+                </a>
+              )}
+            </span>
+            {websiteUrl && (
               <a
-                href={store.website_url}
+                href={websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full border border-slate-200 px-5 py-2.5 text-center text-sm font-semibold text-slate-700 hover:border-emerald-500 hover:text-emerald-700"
+                className="rounded-full border border-slate-200 dark:border-slate-700 px-5 py-2.5 text-center text-sm font-semibold text-slate-700 dark:text-slate-300 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400"
               >
                 {t("store.visitWebsite")}
               </a>
@@ -164,11 +199,11 @@ function StoreDetail({ slug }) {
       </section>
 
       <section className="mt-10" aria-labelledby="store-products">
-        <h2 id="store-products" className="mb-5 text-lg font-extrabold text-slate-900">
+        <h2 id="store-products" className="mb-5 text-lg font-extrabold text-slate-900 dark:text-slate-100">
           {t("store.productsTitle")}
         </h2>
         {products.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">
+          <p className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
             {t("store.empty")}
           </p>
         ) : (
@@ -188,7 +223,7 @@ export default function StorePage({ slug }) {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white">
+        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
           <Header />
           <StoreDetail slug={slug} />
           <Footer />

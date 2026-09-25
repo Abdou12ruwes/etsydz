@@ -54,7 +54,7 @@ export default function MessageIcon({ onNavigate }) {
       href="/messages"
       onClick={onNavigate}
       aria-label={t("nav.messages")}
-      className="relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-700 hover:border-emerald-500"
+      className="relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-emerald-500"
     >
       <span aria-hidden="true" className="text-lg">💬</span>
       {unread > 0 && (

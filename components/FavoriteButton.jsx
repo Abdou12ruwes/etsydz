@@ -98,13 +98,13 @@ export default function FavoriteButton({ productId }) {
       title={favored ? t("fav.remove") : t("fav.add")}
       className={`flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-lg transition-colors disabled:opacity-60 ${
         favored
-          ? "border-red-300 bg-red-50 text-red-600"
-          : "border-slate-200 text-slate-400 hover:border-red-300 hover:text-red-500"
+          ? "border-red-300 bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400"
+          : "border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:border-red-300 hover:text-red-500"
       }`}
     >
       <span aria-hidden="true">{favored ? "♥" : "♡"}</span>
       {count !== null && (
-        <span className="text-xs font-bold text-slate-500">
+        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
           {count} {t("fav.count")}
         </span>
       )}

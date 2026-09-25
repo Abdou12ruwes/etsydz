@@ -19,7 +19,7 @@ export default function FreeProducts() {
         const { data: items, error } = await supabase
           .from("products")
           .select(
-            "id,title,slug,price,currency,image_url,product_format,seller_id,external_checkout_url,created_at"
+            "id,title,slug,price,currency,image_url,product_format,seller_id,external_checkout_url,created_at,product_type,discount_price,stock_quantity"
           )
           .eq("status", "published")
           .eq("price", 0)
@@ -31,7 +31,7 @@ export default function FreeProducts() {
         const ids = [...new Set((items || []).map((p) => p.seller_id).filter(Boolean))];
         let stores = {};
         if (ids.length > 0) {
-          const { data: sellers } = await supabase.from("sellers").select("id,store_name,status,closed_at").in("id", ids);
+          const { data: sellers } = await supabase.from("public_sellers").select("id,store_name,status,closed_at").in("id", ids);
           for (const s of sellers || []) {
             if (s.status === "approved" && !s.closed_at) stores[s.id] = s.store_name;
           }
@@ -52,15 +52,15 @@ export default function FreeProducts() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6" aria-labelledby="free-heading">
       <div className="mb-8 text-center">
-        <h2 id="free-heading" className="text-2xl font-black text-slate-900 sm:text-3xl">
+        <h2 id="free-heading" className="text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">
           {t("disc.freeTitle")}
         </h2>
-        <p className="mt-2 text-sm text-slate-500 sm:text-base">{t("disc.freeSubtitle")}</p>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 sm:text-base">{t("disc.freeSubtitle")}</p>
       </div>
       {state.status === "loading" ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-100" />
+            <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
           ))}
         </div>
       ) : (

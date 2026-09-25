@@ -55,16 +55,16 @@ function FollowingContent() {
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="text-2xl font-black text-slate-900">{t("folPage.title")}</h1>
+      <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100">{t("folPage.title")}</h1>
       {loading ? (
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-100" />
+            <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-          <p className="text-sm text-slate-500">{t("folPage.empty")}</p>
+        <div className="mt-8 rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-8 text-center">
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t("folPage.empty")}</p>
           <Link
             href="/stores"
             className="mt-4 inline-block rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
@@ -75,14 +75,14 @@ function FollowingContent() {
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((r) => (
-            <article key={r.id} className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <article key={r.id} className="flex gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm">
               {r.sellers.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={r.sellers.logo_url}
                   alt={r.sellers.store_name}
                   loading="lazy"
-                  className="h-16 w-16 shrink-0 rounded-2xl bg-slate-100 object-cover"
+                  className="h-16 w-16 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800 object-cover"
                 />
               ) : (
                 <span
@@ -93,20 +93,20 @@ function FollowingContent() {
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <h2 className="truncate text-base font-extrabold text-slate-900">
-                  <Link href={`/stores/${r.sellers.slug}`} className="hover:text-emerald-700">
+                <h2 className="truncate text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  <Link href={`/stores/${r.sellers.slug}`} className="hover:text-emerald-700 dark:hover:text-emerald-400">
                     {r.sellers.store_name}
                   </Link>
                 </h2>
                 {r.sellers.description && (
-                  <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-500">
+                  <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
                     {r.sellers.description}
                   </p>
                 )}
                 <button
                   type="button"
                   onClick={() => unfollow(r.id)}
-                  className="mt-2 h-9 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-600 hover:border-red-300 hover:text-red-600"
+                  className="mt-2 h-9 rounded-xl border border-slate-200 dark:border-slate-700 px-4 text-xs font-bold text-slate-600 dark:text-slate-400 hover:border-red-300 hover:text-red-600 dark:hover:text-red-400"
                 >
                   {t("folPage.unfollow")}
                 </button>
@@ -123,7 +123,7 @@ export default function FollowingPage() {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white">
+        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
           <Header />
           <FollowingContent />
           <Footer />

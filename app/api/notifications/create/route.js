@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonBody, isUuidLike } from "@/lib/requestGuard";
 import { requireUser } from "@/lib/serverAuth";
 import { createNotification } from "@/lib/notifyServer";
 
@@ -10,12 +11,15 @@ export async function POST(request) {
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { user, admin } = auth;
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
+  // L-11: bounded body reader (64KB cap) — never buffers unbounded input.
+  const parsedBody = await readJsonBody(request);
+  if (parsedBody.status === "too-large") {
+    return NextResponse.json({ error: "too-large" }, { status: 413 });
+  }
+  if (parsedBody.status !== "ok") {
     return NextResponse.json({ error: "bad-request" }, { status: 400 });
   }
+  const body = parsedBody.value;
   const { type, productId, sellerId } = body || {};
 
   const sellerOf = async (product_id) => {
@@ -27,7 +31,8 @@ export async function POST(request) {
 
   try {
     if (type === "follow") {
-      if (!sellerId) return NextResponse.json({ error: "bad-request" }, { status: 400 });
+      // L-11: UUID shape first.
+      if (!sellerId || !isUuidLike(sellerId)) return NextResponse.json({ error: "bad-request" }, { status: 400 });
       const { data: f } = await admin.from("follows").select("id").eq("seller_id", sellerId).eq("user_id", user.id).maybeSingle();
       if (!f) return NextResponse.json({ error: "no-event" }, { status: 400 });
       const { data: s } = await admin.from("sellers").select("id,user_id,store_name").eq("id", sellerId).maybeSingle();
@@ -37,7 +42,8 @@ export async function POST(request) {
     }
 
     if (type === "review" || type === "buy_click") {
-      if (!productId) return NextResponse.json({ error: "bad-request" }, { status: 400 });
+      // L-11: UUID shape first.
+      if (!productId || !isUuidLike(productId)) return NextResponse.json({ error: "bad-request" }, { status: 400 });
       const table = type === "review" ? "reviews" : "buy_clicks";
       const { data: row } = await admin.from(table).select("id").eq("product_id", productId).eq("user_id", user.id).limit(1).maybeSingle();
       if (!row) return NextResponse.json({ error: "no-event" }, { status: 400 });
@@ -51,6 +57,29 @@ export async function POST(request) {
         message: isReview
           ? `Your product ${ctx.product.title} received a new review.`
           : `Someone clicked Buy Now on ${ctx.product.title}.`,
+        productId,
+        sellerId: ctx.seller.id,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    // Owner stock alerts: the caller must own the product AND the stock
+    // condition must currently hold in the database (prevents forged alerts).
+    // The notification goes to the owner themselves as a reminder record.
+    if (type === "low_stock" || type === "out_of_stock") {
+      // L-11: UUID shape first.
+      if (!productId || !isUuidLike(productId)) return NextResponse.json({ error: "bad-request" }, { status: 400 });
+      const ctx = await sellerOf(productId);
+      if (!ctx || ctx.seller.user_id !== user.id) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+      const { data: cur } = await admin.from("products").select("stock_quantity").eq("id", productId).maybeSingle();
+      const q = cur?.stock_quantity ?? 0;
+      const holds = type === "low_stock" ? q > 0 && q <= 5 : q <= 0;
+      if (!holds) return NextResponse.json({ ok: true });
+      await createNotification(admin, {
+        recipientId: ctx.seller.user_id,
+        type,
+        title: type === "low_stock" ? "Low stock" : "Out of stock",
+        message: `${ctx.product.title}: ${type === "low_stock" ? `only ${q} left` : "out of stock"}.`,
         productId,
         sellerId: ctx.seller.id,
       });

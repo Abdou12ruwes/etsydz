@@ -190,7 +190,7 @@ export default function NotificationBell({ onNavigate }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={t("nt.title")}
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-700 hover:border-emerald-500"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-emerald-500"
       >
         <span aria-hidden="true" className="text-lg">🔔</span>
         {unread > 0 && (
@@ -200,9 +200,9 @@ export default function NotificationBell({ onNavigate }) {
         )}
       </button>
       {open && (
-        <div className="absolute end-0 top-12 z-50 w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
-            <span className="text-xs font-extrabold text-slate-900">{t("nt.title")}</span>
+        <div className="anim-drop-in absolute end-0 top-12 z-50 w-72 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-4 py-2.5">
+            <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100">{t("nt.title")}</span>
             <span className="flex items-center gap-2">
               <button
                 type="button"
@@ -215,18 +215,18 @@ export default function NotificationBell({ onNavigate }) {
                 <span aria-hidden="true">{muted ? "🔇" : "🔔"}</span>
               </button>
               {unread > 0 && (
-                <button type="button" onClick={markAll} className="text-[11px] font-bold text-emerald-700 hover:underline">
+                <button type="button" onClick={markAll} className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
                   {t("nt.markAllRead")}
                 </button>
               )}
             </span>
           </div>
           {recent.length === 0 ? (
-            <p className="px-4 py-5 text-center text-xs text-slate-400">{t("nt.empty")}</p>
+            <p className="px-4 py-5 text-center text-xs text-slate-400 dark:text-slate-500">{t("nt.empty")}</p>
           ) : (
             <ul className="max-h-64 overflow-y-auto">
               {recent.map((n) => (
-                <li key={n.id} className={`border-b border-slate-50 px-4 py-2.5 text-xs ${n.is_read ? "text-slate-500" : "bg-emerald-50/50 font-bold text-slate-800"}`}>
+                <li key={n.id} className={`border-b border-slate-50 px-4 py-2.5 text-xs ${n.is_read ? "text-slate-500 dark:text-slate-400" : "bg-emerald-50/50 font-bold text-slate-800 dark:text-slate-200"}`}>
                   {n.type === "order_update" ? t("nt.orderTitle") : n.title}
                 </li>
               ))}
@@ -238,7 +238,7 @@ export default function NotificationBell({ onNavigate }) {
               setOpen(false);
               if (onNavigate) onNavigate();
             }}
-            className="block px-4 py-2.5 text-center text-xs font-bold text-emerald-700 hover:bg-slate-50"
+            className="block px-4 py-2.5 text-center text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             {t("nt.title")} →
           </Link>

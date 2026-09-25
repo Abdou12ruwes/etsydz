@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonBody, isUuidLike } from "@/lib/requestGuard";
 import { requireUser } from "@/lib/serverAuth";
 import { createNotification } from "@/lib/notifyServer";
 
@@ -9,14 +10,17 @@ export async function POST(request) {
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { user, admin } = auth;
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
+  // L-11: bounded body reader (64KB cap) — never buffers unbounded input.
+  const parsedBody = await readJsonBody(request);
+  if (parsedBody.status === "too-large") {
+    return NextResponse.json({ error: "too-large" }, { status: 413 });
+  }
+  if (parsedBody.status !== "ok") {
     return NextResponse.json({ error: "bad-request" }, { status: 400 });
   }
+  const body = parsedBody.value;
   const { conversationId } = body || {};
-  if (!conversationId) return NextResponse.json({ error: "bad-request" }, { status: 400 });
+  if (!conversationId || !isUuidLike(conversationId)) return NextResponse.json({ error: "bad-request" }, { status: 400 });
 
   const { data: conv } = await admin
     .from("conversations")

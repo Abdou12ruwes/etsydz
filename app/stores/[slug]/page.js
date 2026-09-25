@@ -7,14 +7,15 @@ export async function generateMetadata({ params }) {
     const supabase = getSupabaseClient();
     if (!supabase) return { title: "Etsydz" };
     const { data: store } = await supabase
-      .from("sellers")
+      .from("public_sellers")
       .select("store_name,description,status,closed_at")
       .eq("slug", slug)
       .maybeSingle();
     if (!store || store.status !== "approved" || store.closed_at) return { title: "Etsydz" };
     return {
       title: `${store.store_name} | Etsydz`,
-      description: store.description || store.store_name,
+      description: (store.description || store.store_name).slice(0, 160),
+      alternates: { canonical: `/stores/${slug}` },
     };
   } catch {
     return { title: "Etsydz" };

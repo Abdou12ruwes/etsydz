@@ -15,7 +15,7 @@ export async function generateMetadata({ params }) {
       .maybeSingle();
     if (!product || product.status !== "published") return { title: "Etsydz" };
     const { data: seller } = await supabase
-      .from("sellers")
+      .from("public_sellers")
       .select("status,closed_at")
       .eq("id", product.seller_id)
       .maybeSingle();
@@ -23,9 +23,10 @@ export async function generateMetadata({ params }) {
     const meta = {
       title: `${product.title} | Etsydz`,
       description: (product.description || product.title).slice(0, 160),
+      alternates: { canonical: `/products/${slug}` },
     };
     if (product.image_url) {
-      meta.openGraph = { title: meta.title, description: meta.description, images: [product.image_url] };
+      meta.openGraph = { title: meta.title, description: meta.description, images: [product.image_url], type: "website" };
     }
     return meta;
   } catch {

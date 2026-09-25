@@ -76,8 +76,8 @@ export default function ImageUploader({ sellerId, value, onChange }) {
       {value ? (
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt="" className="h-16 w-16 rounded-xl border border-slate-200 object-cover" />
-          <button type="button" onClick={remove} className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-bold text-red-600 hover:border-red-300">
+          <img src={value} alt="" className="h-16 w-16 rounded-xl border border-slate-200 dark:border-slate-700 object-cover" />
+          <button type="button" onClick={remove} className="h-9 rounded-lg border border-slate-200 dark:border-slate-700 px-3 text-xs font-bold text-red-600 dark:text-red-400 hover:border-red-300">
             {t("up.remove")}
           </button>
         </div>
@@ -87,15 +87,15 @@ export default function ImageUploader({ sellerId, value, onChange }) {
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={progress !== null}
-            className="h-10 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:border-emerald-500 disabled:opacity-60"
+            className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500 disabled:opacity-60"
           >
             {t("up.uploadImage")}
           </button>
           <input ref={inputRef} type="file" accept="image/*" onChange={pick} className="hidden" aria-label={t("up.uploadImage")} />
           {progress !== null && (
             <>
-              <span className="text-xs font-bold text-slate-600" aria-live="polite">{progress}%</span>
-              <button type="button" onClick={() => abortRef.current?.abort()} className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-400" aria-live="polite">{progress}%</span>
+              <button type="button" onClick={() => abortRef.current?.abort()} className="h-8 rounded-lg border border-slate-200 dark:border-slate-700 px-3 text-xs font-semibold text-slate-600 dark:text-slate-400">
                 {t("up.cancel")}
               </button>
             </>
@@ -103,18 +103,18 @@ export default function ImageUploader({ sellerId, value, onChange }) {
         </div>
       )}
       {progress !== null && (
-        <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={progress} aria-valuemin="0" aria-valuemax="100">
+        <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" role="progressbar" aria-valuenow={progress} aria-valuemin="0" aria-valuemax="100">
           <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} />
         </div>
       )}
       {file && progress === null && !error && (
-        <p className="text-xs text-slate-500">{file.name} · {formatBytes(file.size)}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{file.name} · {formatBytes(file.size)}</p>
       )}
       {error && (
         <div className="flex items-center gap-2">
-          <p role="alert" className="text-xs font-medium text-red-600">{error}</p>
+          <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
           {file && (
-            <button type="button" onClick={() => startUpload(file)} className="h-7 rounded-lg border border-slate-200 px-2 text-xs font-bold text-slate-600">
+            <button type="button" onClick={() => startUpload(file)} className="h-7 rounded-lg border border-slate-200 dark:border-slate-700 px-2 text-xs font-bold text-slate-600 dark:text-slate-400">
               {t("up.retry")}
             </button>
           )}

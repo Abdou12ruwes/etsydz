@@ -31,7 +31,7 @@ function Bars({ buckets, series }) {
   const gw = (W - pad * 2) / n;
   const bw = Math.min(18, (gw - 6) / series.length);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="chart">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full text-slate-200 dark:text-slate-700" role="img" aria-label="chart">
       {[0.25, 0.5, 0.75, 1].map((f) => (
         <line
           key={f}
@@ -39,7 +39,7 @@ function Bars({ buckets, series }) {
           x2={W - 8}
           y1={H - pad - (H - pad * 2) * f}
           y2={H - pad - (H - pad * 2) * f}
-          stroke="#e2e8f0"
+          stroke="currentColor"
           strokeWidth="1"
         />
       ))}
@@ -64,7 +64,7 @@ function Bars({ buckets, series }) {
           })}
         </g>
       ))}
-      <g fontSize="9" fill="#64748b">
+      <g fontSize="9" fill="currentColor" className="text-slate-500 dark:text-slate-400">
         {[buckets[0], buckets[Math.floor((n - 1) / 2)], buckets[n - 1]].map(
           (b, i) =>
             b && (
@@ -192,13 +192,13 @@ function AnalyticsContent() {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-black text-slate-900">{t("an.title")}</h1>
+        <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100">{t("an.title")}</h1>
         <label htmlFor="an-period" className="sr-only">{t("an.period")}</label>
         <select
           id="an-period"
           value={period}
           onChange={(e) => setPeriod(e.target.value)}
-          className="ms-auto h-10 cursor-pointer rounded-full border border-slate-200 bg-white px-3 text-sm font-medium outline-none focus:border-emerald-500"
+          className="ms-auto h-10 cursor-pointer rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-medium outline-none focus:border-emerald-500"
         >
           {PERIODS.map((p) => (
             <option key={p.key} value={p.key}>{t(`an.${p.key}`)}</option>
@@ -206,10 +206,10 @@ function AnalyticsContent() {
         </select>
       </div>
 
-      {phase === "loading" && <p className="mt-10 text-center text-sm text-slate-500">{t("dash.loading")}</p>}
+      {phase === "loading" && <p className="mt-10 text-center text-sm text-slate-500 dark:text-slate-400">{t("dash.loading")}</p>}
       {phase === "no-store" && (
         <div className="mt-10 text-center">
-          <p className="text-sm text-slate-500">{t("dash.noStore")}</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t("dash.noStore")}</p>
           <Link href="/sell" className="mt-4 inline-block rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white">
             {t("dash.createStore")}
           </Link>
@@ -226,20 +226,20 @@ function AnalyticsContent() {
               [t("an.avgRating"), totals.avg || "–"],
               [t("an.conversion"), conversion],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm">
-                <p className="text-xl font-black text-slate-900">{value}</p>
-                <p className="mt-1 text-[11px] font-medium text-slate-500">{label}</p>
+              <div key={label} className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 text-center shadow-sm">
+                <p className="text-xl font-black text-slate-900 dark:text-slate-100">{value}</p>
+                <p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
               </div>
             ))}
           </div>
-          <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            <div className="mb-3 flex flex-wrap gap-4 text-xs font-semibold text-slate-500">
+          <div className="mt-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm sm:p-6">
+            <div className="mb-3 flex flex-wrap gap-4 text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span><i className="me-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500" />{t("an.views")}</span>
               <span><i className="me-1 inline-block h-2.5 w-2.5 rounded-sm bg-amber-500" />{t("an.clicks")}</span>
               <span><i className="me-1 inline-block h-2.5 w-2.5 rounded-sm bg-sky-500" />{t("an.downloads")}</span>
             </div>
             {data.buckets.length === 0 ? (
-              <p className="py-8 text-center text-sm text-slate-400">{t("trash.empty")}</p>
+              <p className="py-8 text-center text-sm text-slate-400 dark:text-slate-500">{t("trash.empty")}</p>
             ) : (
               <Bars
                 buckets={data.buckets}
@@ -251,7 +251,7 @@ function AnalyticsContent() {
               />
             )}
           </div>
-          <Link href="/seller" className="mt-6 inline-block text-sm font-bold text-emerald-700 hover:underline">
+          <Link href="/seller" className="mt-6 inline-block text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
             ← {t("dash.title")}
           </Link>
         </>
@@ -264,7 +264,7 @@ export default function AnalyticsPage() {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white">
+        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
           <Header />
           <AnalyticsContent />
           <Footer />

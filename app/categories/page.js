@@ -10,7 +10,7 @@ export default function CategoriesPage() {
   return (
     <LanguageProvider>
       <AuthProvider>
-      <div className="flex min-h-screen flex-col bg-white">
+      <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
         <Header />
         <PlaceholderPage titleKey="page.categoriesTitle" />
         <Footer />

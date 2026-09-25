@@ -95,8 +95,8 @@ export default function FollowButton({ sellerId }) {
       aria-pressed={following}
       className={`h-11 shrink-0 rounded-full px-6 text-sm font-bold transition-colors disabled:opacity-60 ${
         following
-          ? "border border-emerald-600 bg-emerald-50 text-emerald-700"
-          : "bg-slate-900 text-white hover:bg-slate-700"
+          ? "border border-emerald-600 bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400"
+          : "bg-slate-900 text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-300"
       }`}
     >
       {following ? t("follow.following") : t("follow.follow")}

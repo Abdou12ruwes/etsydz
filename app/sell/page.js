@@ -29,12 +29,12 @@ function isHttpsUrl(value) {
 function StatusCard({ store }) {
   const { t } = useLanguage();
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="text-lg font-extrabold text-slate-900">{store.store_name}</h2>
-      <p className="mt-1 text-sm text-slate-500">
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+      <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">{store.store_name}</h2>
+      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
         /{store.slug} · {t("sell.statusLabel")}: {t(`sell.status.${store.status}`)}
       </p>
-      <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700">
+      <p className="mt-4 rounded-xl bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm font-medium text-slate-700 dark:text-slate-300">
         {t(`sell.msg.${store.status}`)}
       </p>
       <Link
@@ -59,6 +59,11 @@ function SellContent() {
     website: "",
     logo: "",
     banner: "",
+    storeType: "",
+    phone: "",
+    email: "",
+    facebook: "",
+    tiktok: "",
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -109,14 +114,27 @@ function SellContent() {
     const website = form.website.trim();
     const logo = form.logo.trim();
     const banner = form.banner.trim();
+    const storeType = form.storeType;
+    const phone = form.phone.trim();
+    const email = form.email.trim();
+    const facebook = form.facebook.trim();
+    const tiktok = form.tiktok.trim();
 
     if (!name) return setError(t("sell.nameRequired"));
     if (name.length > 80) return setError(t("sell.nameTooLong"));
     if (!slug) return setError(t("sell.slugRequired"));
     if (!/^[a-z0-9-]+$/.test(slug)) return setError(t("sell.slugInvalid"));
+    if (storeType !== "digital" && storeType !== "physical") return setError(t("store.typeRequired"));
     if (description.length > 500) return setError(t("sell.descTooLong"));
     if (!isHttpsUrl(website) || !isHttpsUrl(logo) || !isHttpsUrl(banner))
       return setError(t("sell.invalidUrl"));
+    if (storeType === "physical") {
+      if (!description) return setError(t("sell.descTooLong"));
+      if (!/^[+\d][\d\s-]{5,19}$/.test(phone)) return setError(t("store.phoneInvalid"));
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError(t("store.emailInvalid"));
+      if ((facebook && !isHttpsUrl(facebook)) || (tiktok && !isHttpsUrl(tiktok)))
+        return setError(t("store.urlInvalid"));
+    }
 
     setBusy(true);
     try {
@@ -135,6 +153,11 @@ function SellContent() {
           logo_url: logo || null,
           banner_url: banner || null,
           status: "pending",
+          store_type: storeType,
+          phone: storeType === "physical" ? phone : null,
+          email: storeType === "physical" ? email : null,
+          facebook_url: facebook || null,
+          tiktok_url: tiktok || null,
         })
         .select("id,store_name,slug,status")
         .single();
@@ -152,19 +175,19 @@ function SellContent() {
   };
 
   const inputCls =
-    "h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white";
+    "h-12 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500 focus:bg-white";
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-14 sm:px-6">
-      <h1 className="text-center text-2xl font-black text-slate-900 sm:text-3xl">
+      <h1 className="text-center text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">
         {t("sell.pageTitle")}
       </h1>
 
       {authLoading || checking ? (
-        <p className="mt-10 text-center text-sm text-slate-500">{t("sell.loading")}</p>
+        <p className="mt-10 text-center text-sm text-slate-500 dark:text-slate-400">{t("sell.loading")}</p>
       ) : !user ? (
-        <div className="mx-auto mt-8 max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-          <p className="text-sm font-medium text-slate-700">{t("sell.loginRequired")}</p>
+        <div className="mx-auto mt-8 max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 text-center shadow-sm">
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{t("sell.loginRequired")}</p>
           <div className="mt-5 flex gap-3">
             <Link
               href="/login"
@@ -174,7 +197,7 @@ function SellContent() {
             </Link>
             <Link
               href="/signup"
-              className="flex h-11 flex-1 items-center justify-center rounded-xl border border-emerald-600 text-sm font-bold text-emerald-700"
+              className="flex h-11 flex-1 items-center justify-center rounded-xl border border-emerald-600 text-sm font-bold text-emerald-700 dark:text-emerald-400"
             >
               {t("auth.createAccount")}
             </Link>
@@ -183,16 +206,16 @@ function SellContent() {
       ) : store ? (
         <div className="mt-8">
           {success && (
-            <p role="status" className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+            <p role="status" className="mb-4 rounded-xl bg-emerald-50 dark:bg-emerald-950 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
               {t("sell.success")}
             </p>
           )}
           <StatusCard store={store} />
         </div>
       ) : (
-        <form onSubmit={submit} className="mt-8 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" noValidate>
+        <form onSubmit={submit} className="mt-8 flex flex-col gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm" noValidate>
           <div>
-            <label htmlFor="sell-name" className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <label htmlFor="sell-name" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               {t("sell.storeName")}
             </label>
             <input
@@ -206,7 +229,7 @@ function SellContent() {
             />
           </div>
           <div>
-            <label htmlFor="sell-slug" className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <label htmlFor="sell-slug" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               {t("sell.slug")}
             </label>
             <input
@@ -218,10 +241,98 @@ function SellContent() {
               className={inputCls}
               dir="ltr"
             />
-            <p className="mt-1 text-xs text-slate-400">{t("sell.slugHint")}</p>
+            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{t("sell.slugHint")}</p>
           </div>
           <div>
-            <label htmlFor="sell-desc" className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">{t("store.type")}</span>
+            <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={t("store.type")}>
+              {["digital", "physical"].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  role="radio"
+                  aria-checked={form.storeType === st}
+                  onClick={() => setForm((f) => ({ ...f, storeType: st }))}
+                  className={`rounded-xl border p-4 text-center transition-colors ${
+                    form.storeType === st
+                      ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300"
+                  }`}
+                >
+                  <span aria-hidden="true" className="block text-2xl">{st === "digital" ? "💾" : "🏪"}</span>
+                  <span className="mt-1 block text-sm font-bold text-slate-800 dark:text-slate-200">
+                    {t(st === "digital" ? "store.digital" : "store.physical")}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+          {form.storeType === "physical" && (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="sell-phone" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    {t("store.phone")}
+                  </label>
+                  <input
+                    id="sell-phone"
+                    type="tel"
+                    value={form.phone}
+                    onChange={set("phone")}
+                    maxLength={20}
+                    className={inputCls}
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="sell-email" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    {t("store.email")}
+                  </label>
+                  <input
+                    id="sell-email"
+                    type="email"
+                    value={form.email}
+                    onChange={set("email")}
+                    maxLength={160}
+                    className={inputCls}
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="sell-facebook" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    {t("store.facebook")}
+                  </label>
+                  <input
+                    id="sell-facebook"
+                    type="url"
+                    value={form.facebook}
+                    onChange={set("facebook")}
+                    placeholder="https://"
+                    className={inputCls}
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="sell-tiktok" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    {t("store.tiktok")}
+                  </label>
+                  <input
+                    id="sell-tiktok"
+                    type="url"
+                    value={form.tiktok}
+                    onChange={set("tiktok")}
+                    placeholder="https://"
+                    className={inputCls}
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+          <div>
+            <label htmlFor="sell-desc" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               {t("sell.description")}
             </label>
             <textarea
@@ -230,11 +341,11 @@ function SellContent() {
               onChange={set("description")}
               rows={4}
               maxLength={500}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500 focus:bg-white"
             />
           </div>
           <div>
-            <label htmlFor="sell-website" className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <label htmlFor="sell-website" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               {t("sell.website")}
             </label>
             <input
@@ -249,7 +360,7 @@ function SellContent() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="sell-logo" className="mb-1.5 block text-sm font-semibold text-slate-700">
+              <label htmlFor="sell-logo" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 {t("sell.logo")}
               </label>
               <input
@@ -263,7 +374,7 @@ function SellContent() {
               />
             </div>
             <div>
-              <label htmlFor="sell-banner" className="mb-1.5 block text-sm font-semibold text-slate-700">
+              <label htmlFor="sell-banner" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 {t("sell.banner")}
               </label>
               <input
@@ -278,7 +389,7 @@ function SellContent() {
             </div>
           </div>
           {error && (
-            <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            <p role="alert" className="rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-400">
               {error}
             </p>
           )}
@@ -299,7 +410,7 @@ export default function SellPage() {
   return (
     <LanguageProvider>
       <AuthProvider>
-      <div className="flex min-h-screen flex-col bg-white">
+      <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
         <Header />
         <SellContent />
         <Footer />

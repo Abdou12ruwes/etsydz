@@ -1,12 +1,25 @@
 import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 const RETENTION_DAYS = 7;
 const MESSAGE_RETENTION_DAYS = 7;
 
+// Compare two secret strings in constant time. Returns false (instead of
+// throwing) when the inputs differ in length.
+function secretsEqual(a, b) {
+  const ab = Buffer.from(a, "utf8");
+  const bb = Buffer.from(b, "utf8");
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
+}
+
 // Trash retention + closed-conversation message retention cleanup.
-// Call on a schedule (cron) with CRON_SECRET:
-//   GET /api/cron/cleanup-trash?secret=...  (or header x-cron-secret)
+// Call on a schedule (cron) with CRON_SECRET sent ONLY as a header:
+//   GET /api/cron/cleanup-trash
+//   Authorization: Bearer <CRON_SECRET>
+// Query-string (?secret=...) and x-cron-secret transports are rejected so
+// the secret never travels in URLs, logs, or request metadata.
 // Products trashed >7 days ago become archived; their Storage file is
 // permanently deleted. Rows + analytics stay. Messages of conversations
 // closed >7 days ago are permanently deleted; emptied closed conversations
@@ -16,8 +29,13 @@ export async function GET(request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "cron-not-configured" }, { status: 500 });
   const url = new URL(request.url);
-  const provided = url.searchParams.get("secret") || request.headers.get("x-cron-secret");
-  if (provided !== secret) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  // Fail closed: the secret must never appear in the URL.
+  if (url.searchParams.has("secret")) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  const header = request.headers.get("authorization") || "";
+  const provided = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!provided || !secretsEqual(provided, secret)) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
 
   const admin = getSupabaseAdmin();
   if (!admin) return NextResponse.json({ error: "misconfigured" }, { status: 500 });

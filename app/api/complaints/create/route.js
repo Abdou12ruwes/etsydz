@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonBody, isUuidLike } from "@/lib/requestGuard";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { createNotification } from "@/lib/notifyServer";
@@ -12,12 +13,15 @@ const WINDOW_MS = 60 * 60 * 1000;
 // optional Bearer token; guests file with name/email. Rate-limited
 // server-side by email (guests) or user id. Notifies all admins.
 export async function POST(request) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
+  // L-11: bounded body reader (64KB cap) — never buffers unbounded input.
+  const parsedBody = await readJsonBody(request);
+  if (parsedBody.status === "too-large") {
+    return NextResponse.json({ error: "too-large" }, { status: 413 });
+  }
+  if (parsedBody.status !== "ok") {
     return NextResponse.json({ error: "bad-request" }, { status: 400 });
   }
+  const body = parsedBody.value;
   const checked = validateComplaintInput(body);
   if (checked.error) return NextResponse.json({ error: checked.error }, { status: 400 });
   const { name, email, phone, category, subject, message } = checked;
@@ -62,11 +66,28 @@ export async function POST(request) {
     sellerId = s.id;
   }
   if (orderId) {
-    const { data: o } = await admin.from("orders").select("id,buyer_id,seller_id").eq("id", orderId).maybeSingle();
+    // L-11: UUID shape first, under the L-8 bad-order contract (no oracle
+    // distinguishing malformed ids from unrelated orders).
+    if (!isUuidLike(orderId)) return NextResponse.json({ error: "bad-order" }, { status: 400 });
+    const { data: o } = await admin.from("orders").select("id,buyer_id,seller_id,buyer_phone,buyer_email").eq("id", orderId).maybeSingle();
     if (!o) return NextResponse.json({ error: "bad-order" }, { status: 400 });
-    if (userId && o.buyer_id !== userId) {
-      const { data: own } = await admin.from("sellers").select("id").eq("user_id", userId);
-      if (!(own || []).some((s) => s.id === o.seller_id)) {
+    if (userId) {
+      if (o.buyer_id !== userId) {
+        const { data: own } = await admin.from("sellers").select("id").eq("user_id", userId);
+        if (!(own || []).some((s) => s.id === o.seller_id)) {
+          return NextResponse.json({ error: "bad-order" }, { status: 400 });
+        }
+      }
+    } else {
+      // L-8 guest contact verification: UUID possession alone proves
+      // nothing. Both contact fields must match the order (email
+      // case-insensitive, phone trimmed like checkout storage).
+      // A single controlled response hides which check failed.
+      const orderPhone = typeof o.buyer_phone === "string" ? o.buyer_phone.trim() : "";
+      const orderEmail = typeof o.buyer_email === "string" ? o.buyer_email.trim().toLowerCase() : "";
+      const phoneOk = phone ? phone === orderPhone && orderPhone !== "" : false;
+      const emailOk = email.toLowerCase() === orderEmail && orderEmail !== "";
+      if (!phoneOk || !emailOk) {
         return NextResponse.json({ error: "bad-order" }, { status: 400 });
       }
     }

@@ -1,8 +1,41 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --border: #e2e8f0;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --secondary: #0f172a;
+  --accent: #10b981;
+  --danger: #dc2626;
+  --success: #059669;
+  --warning: #d97706;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0b1220;
+  --foreground: #e2e8f0;
+  --card: #111a2e;
+  --card-foreground: #e2e8f0;
+  --border: #1e293b;
+  --muted: #16213a;
+  --muted-foreground: #94a3b8;
+  --primary: #10b981;
+  --primary-foreground: #062e22;
+  --secondary: #e2e8f0;
+  --accent: #34d399;
+  --danger: #f87171;
+  --success: #34d399;
+  --warning: #fbbf24;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -12,15 +45,180 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Cross-browser autofill: keep typed text readable in both themes instead
+   of the browser's default white/yellow autofill wash. */
+input:-webkit-autofill,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #171717;
+  caret-color: #171717;
+  -webkit-box-shadow: 0 0 0 9999px #f8fafc inset;
+  box-shadow: 0 0 0 9999px #f8fafc inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.dark input:-webkit-autofill,
+.dark textarea:-webkit-autofill,
+.dark select:-webkit-autofill {
+  -webkit-text-fill-color: #e2e8f0;
+  caret-color: #e2e8f0;
+  -webkit-box-shadow: 0 0 0 9999px #1e293b inset;
+  box-shadow: 0 0 0 9999px #1e293b inset;
+}
+
+/* Native dropdown options follow the theme instead of OS defaults. */
+select option {
+  background-color: #ffffff;
+  color: #171717;
+}
+
+.dark select option {
+  background-color: #111a2e;
+  color: #e2e8f0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Etsydz motion system: transform/opacity only, GPU-friendly, fast.   */
+/* ------------------------------------------------------------------ */
+@keyframes etsydz-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes etsydz-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes etsydz-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes etsydz-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mount entrance utilities. Delay via inline style animationDelay. */
+.anim-fade-up {
+  animation: etsydz-fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.anim-fade-in {
+  animation: etsydz-fade-in 0.3s ease both;
+}
+
+.anim-pop-in {
+  animation: etsydz-pop-in 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.anim-drop-in {
+  animation: etsydz-drop-in 0.22s ease-out both;
+}
+
+/* Scroll reveal: hidden until the observer flips it visible. */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Inline status feedback (notices/alerts) fades in on mount. */
+[role="status"],
+[role="alert"] {
+  animation: etsydz-fade-in 0.25s ease both;
+}
+
+/* Form controls share one quiet transition language. */
+input,
+textarea,
+select {
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+/* Subtle press feedback for interactive controls. */
+.pressable:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.pressable {
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.2s ease;
+}
+
+/* Honor users who prefer reduced motion: everything appears instantly. */
+@media (prefers-reduced-motion: reduce) {
+  .anim-fade-up,
+  .anim-fade-in,
+  .anim-pop-in,
+  .anim-drop-in,
+  [role="status"],
+  [role="alert"] {
+    animation: none;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .pressable:active:not(:disabled) {
+    transform: none;
+  }
 }

@@ -21,7 +21,7 @@ export default function SellerCta() {
         </p>
         <Link
           href="/sell"
-          className="relative mt-6 inline-block rounded-full bg-white px-8 py-3 text-sm font-bold text-emerald-800 transition-colors hover:bg-emerald-50"
+          className="relative mt-6 inline-block rounded-full bg-white dark:bg-slate-900 px-8 py-3 text-sm font-bold text-emerald-800 dark:text-emerald-300 transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950"
         >
           {t("sellerCta.button")}
         </Link>
