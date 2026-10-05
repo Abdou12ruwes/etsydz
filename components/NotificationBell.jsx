@@ -194,7 +194,7 @@ export default function NotificationBell({ onNavigate }) {
       >
         <span aria-hidden="true" className="text-lg">🔔</span>
         {unread > 0 && (
-          <span className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">
+          <span className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-black text-white">
             {unread > 9 ? "9+" : unread}
           </span>
         )}

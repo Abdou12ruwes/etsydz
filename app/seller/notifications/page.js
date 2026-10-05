@@ -3,10 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
-import { AuthProvider, useAuth } from "@/components/AuthProvider";
+import { useLanguage } from "@/components/LanguageProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 
 const PAGE_SIZE = 20;
@@ -144,7 +142,7 @@ function NotificationsContent() {
                   <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{n.title}</p>
                 )}
                 {!n.is_read && (
-                  <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                  <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
                     {t("nt.unread")}
                   </span>
                 )}
@@ -214,15 +212,5 @@ function NotificationsContent() {
 }
 
 export default function NotificationsPage() {
-  return (
-    <LanguageProvider>
-      <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
-          <Header />
-          <NotificationsContent />
-          <Footer />
-        </div>
-      </AuthProvider>
-    </LanguageProvider>
-  );
+  return <NotificationsContent />;
 }

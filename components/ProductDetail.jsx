@@ -9,8 +9,6 @@ import { Breadcrumbs } from "@/components/StoreDetail";
 import { categoryName } from "@/components/CategoriesSection";
 import FavoriteButton from "@/components/FavoriteButton";
 import FollowButton from "@/components/FollowButton";
-import DealCountdown from "@/components/DealCountdown";
-import { isDealLive, dealDiscountPct, dealRemaining } from "@/lib/flashDeals";
 import ReviewSection from "@/components/ReviewSection";
 import { safeExternalUrl, safeImageUrl } from "@/lib/safeUrl";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
@@ -100,7 +98,6 @@ function ProductDetail({ slug }) {
   const [state, setState] = useState({ status: "loading", product: null, seller: null, category: null, variants: [] });
   const [dlBusy, setDlBusy] = useState(false);
   const [dlError, setDlError] = useState("");
-  const [deal, setDeal] = useState(null);
   const viewRecorded = useRef(false);
 
   useEffect(() => {
@@ -152,22 +149,8 @@ function ProductDetail({ slug }) {
             .order("position");
           variants = vars || [];
         }
-        // Active flash deal, if any (public RLS exposes live deals only).
-        let liveDeal = null;
-        try {
-          const { data: d } = await supabase
-            .from("flash_deals")
-            .select("*")
-            .eq("product_id", product.id)
-            .eq("status", "active")
-            .maybeSingle();
-          if (d && isDealLive(d)) liveDeal = d;
-        } catch {
-          // Deal banner is optional; product still renders.
-        }
         if (!cancelled) {
           setState({ status: "ready", product, seller, category, variants });
-          setDeal(liveDeal);
         }
       } catch {
         if (!cancelled) setState({ status: "not-found", product: null, seller: null, category: null });
@@ -272,6 +255,12 @@ function ProductDetail({ slug }) {
         setDlError(t(payload.error === "limit-reached" ? "dl.limitReached" : "dl.failed"));
         return;
       }
+      // Only open server-issued https URLs; never a javascript:/data: URL,
+      // even if stored data were tampered with.
+      if (typeof payload.url !== "string" || !/^https:\/\//i.test(payload.url.trim())) {
+        setDlError(t("dl.failed"));
+        return;
+      }
       window.open(payload.url, "_blank", "noopener,noreferrer");
     } catch {
       setDlError(t("dl.failed"));
@@ -360,11 +349,11 @@ function ProductDetail({ slug }) {
             <Link href={`/stores/${seller.slug}`} className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
               {seller.store_name}
             </Link>
-            <span className={`ms-2 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white ${physical ? "bg-emerald-600" : "bg-sky-600"}`}>
+            <span className={`ms-2 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-white ${physical ? "bg-emerald-600" : "bg-sky-600"}`}>
               {physical ? t("phys.physical") : t("phys.digital")}
             </span>
           </p>
-          <h1 className="mt-2 text-2xl font-black leading-snug text-slate-900 dark:text-slate-100 sm:text-3xl">
+          <h1 className="mt-2 text-xl font-black leading-snug text-slate-900 dark:text-slate-100 sm:text-2xl">
             {product.title}
           </h1>
           <p className="mt-3 text-2xl font-black text-emerald-700 dark:text-emerald-400">
@@ -392,25 +381,6 @@ function ProductDetail({ slug }) {
             <ContactSeller productSlug={product.slug} sellerId={product.seller_id} />
             {physical && <FollowButton sellerId={product.seller_id} />}
           </div>
-
-          {deal && (
-            <div className="mt-5 rounded-2xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4">
-              <p className="text-sm font-black text-red-700 dark:text-red-300">{t("deal.badge")}</p>
-              <p className="mt-1.5 text-xl font-black text-slate-900 dark:text-slate-100">
-                {Number(deal.deal_price).toLocaleString()} {product.currency}{" "}
-                <s className="text-sm font-medium text-slate-400">{Number(deal.original_price).toLocaleString()}</s>{" "}
-                <span className="text-sm font-black text-red-600 dark:text-red-400">-{dealDiscountPct(deal)}%</span>
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <DealCountdown endsAt={deal.ends_at} compact />
-                {dealRemaining(deal) !== null && (
-                  <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                    {t("deal.remaining")}: {dealRemaining(deal)}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
 
           <dl className="mt-5 flex flex-wrap gap-2 text-xs">
             {product.product_format && (

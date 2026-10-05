@@ -126,6 +126,7 @@ function SellContent() {
     if (!/^[a-z0-9-]+$/.test(slug)) return setError(t("sell.slugInvalid"));
     if (storeType !== "digital" && storeType !== "physical") return setError(t("store.typeRequired"));
     if (description.length > 500) return setError(t("sell.descTooLong"));
+    if (!logo) return setError(t("sell.logoRequired"));
     if (!isHttpsUrl(website) || !isHttpsUrl(logo) || !isHttpsUrl(banner))
       return setError(t("sell.invalidUrl"));
     if (storeType === "physical") {

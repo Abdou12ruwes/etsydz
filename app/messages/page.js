@@ -8,6 +8,8 @@ import Footer from "@/components/Footer";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { SellerFrame } from "@/components/SellerShell";
+import ConfirmModal from "@/components/ConfirmModal";
 
 // Shared inbox: buyer threads + own-store threads, with last message and
 // unread counts. One batched messages query (no N+1).
@@ -17,6 +19,9 @@ function InboxContent() {
   const router = useRouter();
   const [phase, setPhase] = useState("loading");
   const [items, setItems] = useState([]);
+  const [delId, setDelId] = useState(null);
+  const [delBusy, setDelBusy] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (authLoading) return;
@@ -108,10 +113,10 @@ function InboxContent() {
       ) : (
         <ul className="mt-6 space-y-3">
           {items.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className="flex items-stretch gap-2">
               <Link
                 href={`/messages/${c.id}`}
-                className="flex gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm hover:border-emerald-500"
+                className="flex min-w-0 flex-1 gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm hover:border-emerald-500"
               >
                 <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950 text-lg">
                   {c.iAmBuyer ? "🏪" : "👤"}
@@ -120,11 +125,11 @@ function InboxContent() {
                   <span className="flex items-center gap-2">
                     <span className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">{c.otherName}</span>
                     {c.unread > 0 && (
-                      <span className="shrink-0 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black text-white">
+                      <span className="shrink-0 rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-black text-white">
                         {c.unread}
                       </span>
                     )}
-                    <span className="ms-auto shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                    <span className="ms-auto shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                       {t(`msg.status.${c.status}`)}
                     </span>
                   </span>
@@ -133,9 +138,52 @@ function InboxContent() {
                   </span>
                 </span>
               </Link>
+              <button
+                type="button"
+                onClick={() => setDelId(c.id)}
+                aria-label={t("dash.delete")}
+                className="flex w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-red-600 dark:text-red-400 shadow-sm transition-colors hover:border-red-300 hover:bg-red-50 dark:hover:bg-red-950"
+              >
+                ✕
+              </button>
             </li>
           ))}
         </ul>
+      )}
+      {delId && (
+        <ConfirmModal
+          title={t("dash.delete")}
+          lines={[]}
+          onConfirm={async () => {
+            setDelBusy(true);
+            try {
+              const supabase = getSupabaseClient();
+              const { data } = await supabase.auth.getSession();
+              const token = data?.session?.access_token;
+              if (!token) {
+                router.push("/login");
+                return;
+              }
+              const res = await fetch(`/api/conversations/${delId}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` },
+              });
+              if (!res.ok) {
+                setError(t("msg.failed"));
+                return;
+              }
+              setItems((list) => list.filter((x) => x.id !== delId));
+              setDelId(null);
+            } finally {
+              setDelBusy(false);
+            }
+          }}
+          onCancel={() => !delBusy && setDelId(null)}
+          busy={delBusy}
+        />
+      )}
+      {error && (
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>
       )}
     </main>
   );
@@ -145,12 +193,48 @@ export default function MessagesPage() {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
-          <Header />
-          <InboxContent />
-          <Footer />
-        </div>
+        <MessagesGate />
       </AuthProvider>
     </LanguageProvider>
+  );
+}
+
+// Sellers keep the dashboard sidebar inside messages; buyers see the
+// plain layout.
+function MessagesGate() {
+  const { user, loading: authLoading } = useAuth();
+  const [hasStore, setHasStore] = useState(null);
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const supabase = getSupabaseClient();
+        if (!supabase) return;
+        const { data } = await supabase.from("sellers").select("id").eq("user_id", user.id).maybeSingle();
+        if (!cancelled) setHasStore(Boolean(data));
+      } catch {
+        if (!cancelled) setHasStore(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, user]);
+
+  if (hasStore) {
+    return (
+      <SellerFrame>
+        <InboxContent />
+      </SellerFrame>
+    );
+  }
+  return (
+    <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
+      <Header />
+      <InboxContent />
+      <Footer />
+    </div>
   );
 }

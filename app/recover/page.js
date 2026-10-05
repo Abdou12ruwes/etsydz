@@ -58,7 +58,7 @@ function RecoverForm() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 py-14 sm:px-6">
-      <h1 className="text-center text-2xl font-black text-slate-900 dark:text-slate-100">{t("auth.recoverTitle")}</h1>
+      <h1 className="text-center text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">{t("auth.recoverTitle")}</h1>
       {done ? (
         <div className="mt-8 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950 px-6 py-5 text-center">
           <p role="status" className="text-sm font-medium text-emerald-800 dark:text-emerald-300">

@@ -2,10 +2,8 @@
 
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
-import CategoriesSection from "@/components/CategoriesSection";
 import ProductsSection from "@/components/ProductsSection";
 import PhysicalProducts from "@/components/PhysicalProducts";
-import FlashDeals from "@/components/FlashDeals";
 import FreeProducts from "@/components/FreeProducts";
 import StatsSection from "@/components/StatsSection";
 import Reveal from "@/components/Reveal";
@@ -23,8 +21,6 @@ export default function Home() {
         <Header />
         <main className="flex-1">
           <Hero />
-          <Reveal><CategoriesSection /></Reveal>
-          <Reveal><FlashDeals /></Reveal>
           <Reveal><ProductsSection /></Reveal>
           <Reveal><PhysicalProducts /></Reveal>
           <Reveal><FreeProducts /></Reveal>

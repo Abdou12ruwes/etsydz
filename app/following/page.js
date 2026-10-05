@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { safeImageUrl } from "@/lib/safeUrl";
 
 function FollowingContent() {
   const { t } = useLanguage();
@@ -76,10 +77,10 @@ function FollowingContent() {
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((r) => (
             <article key={r.id} className="flex gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm">
-              {r.sellers.logo_url ? (
+              {safeImageUrl(r.sellers.logo_url) ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={r.sellers.logo_url}
+                  src={safeImageUrl(r.sellers.logo_url)}
                   alt={r.sellers.store_name}
                   loading="lazy"
                   className="h-16 w-16 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800 object-cover"

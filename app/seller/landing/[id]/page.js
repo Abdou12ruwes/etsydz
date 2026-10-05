@@ -3,15 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import ImageUploader from "@/components/ImageUploader";
-import { isValidPixelId } from "@/components/MetaPixel";
-import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
-import { AuthProvider, useAuth } from "@/components/AuthProvider";
+import { useLanguage } from "@/components/LanguageProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
-
-const ORDER_FIELD_KEYS = ["email", "address", "city", "note"];
 
 function Editor({ landingId }) {
   const { t } = useLanguage();
@@ -54,9 +49,6 @@ function Editor({ landingId }) {
         description: lp.description || "",
         hero_image: lp.hero_image || "",
         gallery: lp.gallery || [],
-        cta_text: lp.cta_text || "",
-        orderFields: { email: true, address: true, city: true, note: true, ...(lp.order_fields || {}) },
-        pixel: lp.meta_pixel_id || "",
         is_published: lp.is_published,
       });
       const [{ count: v }, { count: o }] = await Promise.all([
@@ -84,7 +76,6 @@ function Editor({ landingId }) {
     const slug = form.slug.trim().toLowerCase();
     if (!/^[a-z0-9-]+$/.test(slug)) return setError(t("land.slugInvalid"));
     if (!form.title.trim()) return setError(t("prod.titleRequired"));
-    if (form.pixel.trim() && !isValidPixelId(form.pixel.trim())) return setError(t("land.pixelInvalid"));
     try {
       const supabase = getSupabaseClient();
       const { error } = await supabase
@@ -95,9 +86,6 @@ function Editor({ landingId }) {
           description: form.description.trim() || null,
           hero_image: form.hero_image.trim() || null,
           gallery: form.gallery,
-          cta_text: form.cta_text.trim() || null,
-          order_fields: form.orderFields,
-          meta_pixel_id: form.pixel.trim() || null,
           is_published: publish,
         })
         .eq("id", landingId)
@@ -147,7 +135,7 @@ function Editor({ landingId }) {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-black text-slate-900 dark:text-slate-100">{t("land.edit")}</h1>
+        <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100">{t("land.edit")}</h1>
         <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${form.is_published ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"}`}>
           {form.is_published ? t("land.published") : t("land.draft")}
         </span>
@@ -175,7 +163,7 @@ function Editor({ landingId }) {
           <input value={form.hero_image} onChange={set("hero_image")} placeholder="https://" dir="ltr" aria-label={t("land.heroImage")} className={`${inputCls} mt-2`} />
         </div>
         <div>
-          <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">{t("land.gallery")} ({form.gallery.length})</span>
+          <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">{t("land.gallery")} ({form.gallery.length}/3)</span>
           <div className="flex flex-wrap gap-2">
             {form.gallery.map((g, i) => (
               <span key={i} className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 py-1 pe-1 ps-3 text-xs">
@@ -186,36 +174,11 @@ function Editor({ landingId }) {
           </div>
           <div className="mt-2 flex gap-2">
             <input value={galleryUrl} onChange={(e) => setGalleryUrl(e.target.value)} placeholder="https://" dir="ltr" aria-label={t("land.gallery")} className={`${inputCls} min-w-0 flex-1`} />
-            <button type="button" onClick={() => { if (galleryUrl.trim()) { setForm((f) => ({ ...f, gallery: [...f.gallery, galleryUrl.trim()] })); setGalleryUrl(""); } }} className="h-11 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 px-4 text-sm font-bold">+</button>
+            <button type="button" onClick={() => { if (galleryUrl.trim()) { setForm((f) => (f.gallery.length >= 3 ? f : { ...f, gallery: [...f.gallery, galleryUrl.trim()] })); setGalleryUrl(""); } }} className="h-11 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 px-4 text-sm font-bold">+</button>
           </div>
           <div className="mt-2">
-            <ImageUploader sellerId={sellerId} value="" onChange={(url) => { if (url) setForm((f) => ({ ...f, gallery: [...f.gallery, url] })); }} />
+            <ImageUploader sellerId={sellerId} value="" onChange={(url) => { if (url) setForm((f) => (f.gallery.length >= 3 ? f : { ...f, gallery: [...f.gallery, url] })); }} />
           </div>
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300" htmlFor="le-cta">{t("land.ctaText")}</label>
-          <input id="le-cta" value={form.cta_text} onChange={set("cta_text")} maxLength={60} className={inputCls} />
-        </div>
-        <div>
-          <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">{t("ord.formTitle")}</span>
-          <div className="flex flex-wrap gap-2">
-            {ORDER_FIELD_KEYS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, orderFields: { ...f.orderFields, [k]: !f.orderFields[k] } }))}
-                aria-pressed={Boolean(form.orderFields[k])}
-                className={`h-9 rounded-full px-4 text-xs font-bold ${form.orderFields[k] ? "bg-emerald-600 text-white" : "border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"}`}
-              >
-                {t(`ord.field.${k}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300" htmlFor="le-pixel">{t("land.pixel")}</label>
-          <input id="le-pixel" value={form.pixel} onChange={(e) => setForm((f) => ({ ...f, pixel: e.target.value.replace(/[^0-9]/g, "").slice(0, 20) }))} inputMode="numeric" dir="ltr" placeholder="123456789012345" className={inputCls} />
-          <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{t("land.pixelHint")}</p>
         </div>
         {error && <p role="alert" className="rounded-xl bg-red-50 dark:bg-red-950 px-4 py-2.5 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>}
         {notice && <p role="status" className="rounded-xl bg-emerald-50 dark:bg-emerald-950 px-4 py-2.5 text-sm font-medium text-emerald-800 dark:text-emerald-300">{notice}</p>}
@@ -264,18 +227,12 @@ export default function LandingEditorPage({ params }) {
     Promise.resolve(params).then((p) => setId(p.id));
   }, [params]);
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
-          <Header />
-          {id ? <Editor landingId={id} /> : (
-            <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 text-center">
-              <p className="text-sm text-slate-500 dark:text-slate-400">…</p>
-            </main>
-          )}
-          <Footer />
-        </div>
-      </AuthProvider>
-    </LanguageProvider>
+    <>
+      {id ? <Editor landingId={id} /> : (
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 text-center">
+          <p className="text-sm text-slate-500 dark:text-slate-400">…</p>
+        </main>
+      )}
+    </>
   );
 }

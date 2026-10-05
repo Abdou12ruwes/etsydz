@@ -66,7 +66,7 @@ function SignupForm() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 py-14 sm:px-6">
-      <h1 className="text-center text-2xl font-black text-slate-900 dark:text-slate-100">{t("auth.signupTitle")}</h1>
+      <h1 className="text-center text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">{t("auth.signupTitle")}</h1>
       <form onSubmit={submit} className="anim-fade-up mt-8 flex flex-col gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm" noValidate>
         <div>
           <label htmlFor="signup-name" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">

@@ -48,7 +48,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), "Segoe UI", Tahoma, Arial, sans-serif;
   overflow-x: clip;
 }
 
@@ -144,6 +144,84 @@ select option {
   animation: etsydz-fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
+/* Hero product marquee: seamless infinite strip, pauses on hover. */
+@keyframes etsydz-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.anim-marquee {
+  animation: etsydz-marquee 45s linear infinite;
+}
+
+.marquee:hover .anim-marquee {
+  animation-play-state: paused;
+}
+
+/* Octopus tentacles: gentle side-to-side wave from the base. */
+@keyframes etsydz-tentacle {
+  0%, 100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+.anim-tentacle {
+  animation: etsydz-tentacle 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+/* Twinkling stars. */
+@keyframes etsydz-twinkle {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.anim-twinkle {
+  animation: etsydz-twinkle 3s ease-in-out infinite;
+}
+
+/* Shooting star: a glowing streak falling diagonally, then waiting. */
+@keyframes etsydz-meteor {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10vh, 0) rotate(-32deg) scaleX(0.2);
+  }
+  4% {
+    opacity: 1;
+  }
+  12% {
+    opacity: 0;
+    transform: translate3d(-34vw, 44vh, 0) rotate(-32deg) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-34vw, 44vh, 0) rotate(-32deg) scaleX(1);
+  }
+}
+
+.anim-meteor {
+  width: 130px;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(to left, #fff, rgba(52, 211, 153, 0.7), transparent);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.8));
+  animation: etsydz-meteor 6s linear infinite;
+}
+
 .anim-fade-in {
   animation: etsydz-fade-in 0.3s ease both;
 }
@@ -205,6 +283,10 @@ select {
 @media (prefers-reduced-motion: reduce) {
   .anim-fade-up,
   .anim-fade-in,
+  .anim-marquee,
+  .anim-twinkle,
+  .anim-meteor,
+  .anim-tentacle,
   .anim-pop-in,
   .anim-drop-in,
   [role="status"],

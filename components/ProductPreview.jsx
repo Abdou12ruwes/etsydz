@@ -9,6 +9,7 @@ import { categoryName } from "@/components/CategoriesSection";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { safeImageUrl } from "@/lib/safeUrl";
 
 // Owner-gated draft preview. Loads the product by ID and requires it to
 // belong to the authenticated user's own seller record (RLS owner SELECT
@@ -114,7 +115,7 @@ function PreviewContent({ productId }) {
         <div className="overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={product.image_url || "/window.svg"}
+            src={safeImageUrl(product.image_url) || "/window.svg"}
             alt={product.title}
             className="aspect-square w-full object-cover"
           />
@@ -123,7 +124,7 @@ function PreviewContent({ productId }) {
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
             {t("store.soldBy")} <span className="font-bold text-emerald-700 dark:text-emerald-400">{seller.store_name}</span>
           </p>
-          <h1 className="mt-2 text-2xl font-black leading-snug text-slate-900 dark:text-slate-100 sm:text-3xl">
+          <h1 className="mt-2 text-xl font-black leading-snug text-slate-900 dark:text-slate-100 sm:text-2xl">
             {product.title}
           </h1>
           <p className="mt-3 text-2xl font-black text-emerald-700 dark:text-emerald-400">

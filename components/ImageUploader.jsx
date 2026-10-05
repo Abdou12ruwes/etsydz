@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { signedUpload, removeObject } from "@/lib/signedUpload";
 import { validateImageFile, formatBytes } from "@/lib/fileValidation";
+import { safeImageUrl } from "@/lib/safeUrl";
 
 // Image upload (public bucket) with progress, cancel, retry, preview,
 // replace and remove. Calls onChange(url) with the public URL.
@@ -76,7 +77,7 @@ export default function ImageUploader({ sellerId, value, onChange }) {
       {value ? (
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt="" className="h-16 w-16 rounded-xl border border-slate-200 dark:border-slate-700 object-cover" />
+          <img src={safeImageUrl(value) || "/window.svg"} alt="" className="h-16 w-16 rounded-xl border border-slate-200 dark:border-slate-700 object-cover" />
           <button type="button" onClick={remove} className="h-9 rounded-lg border border-slate-200 dark:border-slate-700 px-3 text-xs font-bold text-red-600 dark:text-red-400 hover:border-red-300">
             {t("up.remove")}
           </button>

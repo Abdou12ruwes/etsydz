@@ -8,7 +8,7 @@ export default function PlaceholderPage({ titleKey, textKey }) {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col items-center px-4 py-20 text-center sm:px-6">
-      <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100">{t(titleKey)}</h1>
+      <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">{t(titleKey)}</h1>
       {textKey && (
         <p className="mt-4 max-w-xl text-sm leading-7 text-slate-500 dark:text-slate-400 sm:text-base">
           {t(textKey)}

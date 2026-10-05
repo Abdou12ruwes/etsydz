@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { safeImageUrl } from "@/lib/safeUrl";
 
 function StoresDirectory() {
   const { t } = useLanguage();
@@ -19,12 +20,27 @@ function StoresDirectory() {
         const supabase = getSupabaseClient();
         if (!supabase) throw new Error("Supabase not configured");
         // Only approved open stores are publicly listed. RLS is respected.
-        const { data: stores, error } = await supabase
+        // NOTE: public_sellers has no created_at column, so no server-side
+        // ordering here. Falls back to the sellers table for databases
+        // where the H-4 public views were not created yet.
+        let stores = null;
+        let error = null;
+        const pub = await supabase
           .from("public_sellers")
           .select("id,store_name,slug,description,logo_url,store_type")
           .eq("status", "approved")
-          .is("closed_at", null)
-          .order("created_at", { ascending: false });
+          .is("closed_at", null);
+        if (pub.error) {
+          const fb = await supabase
+            .from("sellers")
+            .select("id,store_name,slug,description,logo_url,store_type")
+            .eq("status", "approved")
+            .is("closed_at", null);
+          stores = fb.data;
+          error = fb.error;
+        } else {
+          stores = pub.data;
+        }
         if (error) throw error;
         const counts = {};
         await Promise.all(
@@ -89,10 +105,10 @@ function StoresDirectory() {
               href={`/stores/${s.slug}`}
               className="flex gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-md"
             >
-              {s.logo_url ? (
+              {safeImageUrl(s.logo_url) ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={s.logo_url}
+                  src={safeImageUrl(s.logo_url)}
                   alt={s.store_name}
                   loading="lazy"
                   className="h-16 w-16 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800 object-cover"
@@ -117,7 +133,7 @@ function StoresDirectory() {
                 <span className="mt-1 block text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                   {s.productCount} {t("stores.products")}
                 </span>
-                <span className={`mt-1.5 inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white ${s.store_type === "physical" ? "bg-emerald-600" : "bg-sky-600"}`}>
+                <span className={`mt-1.5 inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-white ${s.store_type === "physical" ? "bg-emerald-600" : "bg-sky-600"}`}>
                   {s.store_type === "physical" ? t("store.physical") : t("store.digital")}
                 </span>
               </span>

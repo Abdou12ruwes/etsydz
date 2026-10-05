@@ -8,6 +8,8 @@ import Footer from "@/components/Footer";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import ConfirmModal from "@/components/ConfirmModal";
+import { SellerFrame } from "@/components/SellerShell";
 
 function ThreadContent({ conversationId }) {
   const { t } = useLanguage();
@@ -22,6 +24,8 @@ function ThreadContent({ conversationId }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [delBusy, setDelBusy] = useState(false);
   const bottomRef = useRef(null);
 
   const loadAll = useCallback(async () => {
@@ -144,6 +148,32 @@ function ThreadContent({ conversationId }) {
     }
   };
 
+  const removeThread = async () => {
+    setDelBusy(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) {
+        router.push("/login");
+        return;
+      }
+      const res = await fetch(`/api/conversations/${conversationId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        setConfirmDelete(false);
+        return setError(t("msg.failed"));
+      }
+      router.push("/messages");
+    } catch {
+      setConfirmDelete(false);
+      setError(t("msg.failed"));
+    } finally {
+      setDelBusy(false);
+    }
+  };
   const close = async () => {
     try {
       await authedPost("/api/conversations/close", { conversationId });
@@ -216,6 +246,14 @@ function ThreadContent({ conversationId }) {
             </button>
           )
         )}
+        <button
+          type="button"
+          onClick={() => setConfirmDelete(true)}
+          aria-label={t("dash.delete")}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-sm text-red-600 dark:text-red-400 transition-colors hover:border-red-300 hover:bg-red-50 dark:hover:bg-red-950"
+        >
+          ✕
+        </button>
       </div>
 
       <div className="flex min-h-[40vh] flex-1 flex-col gap-2 overflow-y-auto py-4" aria-live="polite">
@@ -225,7 +263,7 @@ function ThreadContent({ conversationId }) {
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-6 ${mine ? "bg-emerald-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200"}`}>
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                <p className={`mt-1 text-[10px] ${mine ? "text-emerald-100" : "text-slate-400 dark:text-slate-500"}`}>
+                <p className={`mt-1 text-[11px] ${mine ? "text-emerald-100" : "text-slate-400 dark:text-slate-500"}`}>
                   {new Date(m.created_at).toLocaleString()}
                   {mine && m.read_at ? " ✓✓" : ""}
                 </p>
@@ -266,6 +304,15 @@ function ThreadContent({ conversationId }) {
           {error}
         </p>
       )}
+      {confirmDelete && (
+        <ConfirmModal
+          title={t("dash.delete")}
+          lines={[otherName]}
+          onConfirm={removeThread}
+          onCancel={() => !delBusy && setConfirmDelete(false)}
+          busy={delBusy}
+        />
+      )}
     </main>
   );
 }
@@ -274,21 +321,54 @@ export default function ThreadPage({ params }) {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
-          <Header />
-          <ThreadLoader params={params} />
-          <Footer />
-        </div>
+        <ThreadGate params={params} />
       </AuthProvider>
     </LanguageProvider>
   );
 }
 
-function ThreadLoader({ params }) {
+// Sellers keep the dashboard sidebar inside the thread; buyers see the
+// plain layout.
+function ThreadGate({ params }) {
+  const { user, loading: authLoading } = useAuth();
   const [id, setId] = useState(null);
+  const [hasStore, setHasStore] = useState(null);
+
   useEffect(() => {
     Promise.resolve(params).then((p) => setId(p.id));
   }, [params]);
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const supabase = getSupabaseClient();
+        if (!supabase) return;
+        const { data } = await supabase.from("sellers").select("id").eq("user_id", user.id).maybeSingle();
+        if (!cancelled) setHasStore(Boolean(data));
+      } catch {
+        if (!cancelled) setHasStore(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, user]);
+
   if (!id) return null;
-  return <ThreadContent conversationId={id} />;
+  if (hasStore) {
+    return (
+      <SellerFrame>
+        <ThreadContent conversationId={id} />
+      </SellerFrame>
+    );
+  }
+  return (
+    <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
+      <Header />
+      <ThreadContent conversationId={id} />
+      <Footer />
+    </div>
+  );
 }

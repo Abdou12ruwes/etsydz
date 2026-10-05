@@ -6,7 +6,6 @@ import { useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
-import DealCountdown from "@/components/DealCountdown";
 import { safeExternalUrl, safeImageUrl } from "@/lib/safeUrl";
 
 function formatPrice(price, currency) {
@@ -16,7 +15,7 @@ function formatPrice(price, currency) {
   return `${num.toLocaleString()} ${currency || ""}`.trim();
 }
 
-export default function ProductCard({ product, storeName, deal }) {
+export default function ProductCard({ product, storeName }) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const router = useRouter();
@@ -76,7 +75,7 @@ export default function ProductCard({ product, storeName, deal }) {
           </span>
         )}
         <span
-          className={`absolute end-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-white ${
+          className={`absolute end-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-white ${
             physical ? "bg-emerald-600" : "bg-sky-600"
           }`}
         >
@@ -120,12 +119,7 @@ export default function ProductCard({ product, storeName, deal }) {
           </Link>
         </h3>
         <p className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">
-          {deal ? (
-            <>
-              {formatPrice(deal.deal_price, product.currency)}{" "}
-              <s className="text-xs font-medium text-slate-400 dark:text-slate-500">{formatPrice(deal.original_price, product.currency)}</s>
-            </>
-          ) : physical && product.discount_price != null ? (
+          {physical && product.discount_price != null ? (
             <>
               {formatPrice(product.discount_price, product.currency)}{" "}
               <s className="text-xs font-medium text-slate-400 dark:text-slate-500">{formatPrice(product.price, product.currency)}</s>
@@ -134,12 +128,7 @@ export default function ProductCard({ product, storeName, deal }) {
             formatPrice(product.price, product.currency)
           )}
         </p>
-        {deal ? (
-          <p className="flex items-center gap-2 text-[11px] font-black text-red-600 dark:text-red-400">
-            <span>{t("deal.badge")}</span>
-            <DealCountdown endsAt={deal.ends_at} compact />
-          </p>
-        ) : physical && qty > 0 && qty <= 5 ? (
+        {physical && qty > 0 && qty <= 5 ? (
           <p className="text-[11px] font-bold text-amber-600">{t("phys.lowStock")} · {qty}</p>
         ) : null}
 

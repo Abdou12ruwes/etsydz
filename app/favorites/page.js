@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { safeImageUrl } from "@/lib/safeUrl";
 
 function FavoritesContent() {
   const { t } = useLanguage();
@@ -96,7 +97,7 @@ function FavoritesContent() {
               <Link href={`/products/${r.products.slug}`} className="block aspect-[4/3] bg-slate-100 dark:bg-slate-800" aria-label={r.products.title}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={r.products.image_url || "/window.svg"}
+                  src={safeImageUrl(r.products.image_url) || "/window.svg"}
                   alt={r.products.title}
                   loading="lazy"
                   className="h-full w-full object-cover"

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { categoryName } from "@/components/CategoriesSection";
 import ImageUploader from "@/components/ImageUploader";
+import { safeImageUrl } from "@/lib/safeUrl";
 
 // Physical (material) product add/edit form. product_type is always "physical" here
 // (set by the dashboard, never by form input). Images use the public
@@ -186,12 +187,12 @@ export default function PhysicalProductForm({
       </div>
 
       <div>
-        <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">{t("phys.images")}</span>
+        <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">{t("phys.images")} ({form.images.length}/3)</span>
         <div className="flex flex-wrap gap-2">
           {form.images.map((url, i) => (
             <span key={`${i}-${url}`} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" className="h-20 w-20 rounded-xl border border-slate-200 dark:border-slate-700 object-cover" />
+              <img src={safeImageUrl(url) || "/window.svg"} alt="" className="h-20 w-20 rounded-xl border border-slate-200 dark:border-slate-700 object-cover" />
               <span className="absolute bottom-1 start-1 flex gap-1">
                 <button type="button" onClick={() => moveImg(i, -1)} aria-label="←" className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-xs shadow">‹</button>
                 <button type="button" onClick={() => moveImg(i, 1)} aria-label="→" className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-xs shadow">›</button>
@@ -201,12 +202,13 @@ export default function PhysicalProductForm({
           ))}
         </div>
         <div className="mt-2">
-          <ImageUploader sellerId={sellerId} value="" onChange={(url) => { if (url) setForm((f) => ({ ...f, images: [...f.images, url] })); }} />
+          <ImageUploader sellerId={sellerId} value="" onChange={(url) => { if (url) setForm((f) => (f.images.length >= 3 ? f : { ...f, images: [...f.images, url] })); }} />
         </div>
         <div className="mt-2 flex gap-2">
           <input value={imgUrl} onChange={(e) => setImgUrl(e.target.value)} placeholder="https://" dir="ltr" aria-label={t("phys.images")} className={`${inputCls} min-w-0 flex-1`} />
-          <button type="button" onClick={() => { if (imgUrl.trim()) { setForm((f) => ({ ...f, images: [...f.images, imgUrl.trim()] })); setImgUrl(""); } }} className="h-11 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 px-4 text-sm font-bold">+</button>
+          <button type="button" onClick={() => { if (imgUrl.trim()) { setForm((f) => (f.images.length >= 3 ? f : { ...f, images: [...f.images, imgUrl.trim()] })); setImgUrl(""); } }} className="h-11 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 px-4 text-sm font-bold">+</button>
         </div>
+        <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{form.images.length}/3 · {t("phys.maxImages")}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">

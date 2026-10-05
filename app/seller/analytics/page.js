@@ -3,10 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
-import { AuthProvider, useAuth } from "@/components/AuthProvider";
+import { useLanguage } from "@/components/LanguageProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 
 const PERIODS = [
@@ -261,15 +259,5 @@ function AnalyticsContent() {
 }
 
 export default function AnalyticsPage() {
-  return (
-    <LanguageProvider>
-      <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
-          <Header />
-          <AnalyticsContent />
-          <Footer />
-        </div>
-      </AuthProvider>
-    </LanguageProvider>
-  );
+  return <AnalyticsContent />;
 }

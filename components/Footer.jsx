@@ -27,9 +27,6 @@ export default function Footer() {
             <li><Link href="/categories" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("footer.categories")}</Link></li>
             <li><Link href="/sell" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("footer.sell")}</Link></li>
             <li><Link href="/about" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("footer.contact")}</Link></li>
-            <li><Link href="/complaints" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("cmp.title")}</Link></li>
-            <li><Link href="/market-intelligence" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("mi.title")}</Link></li>
-            <li><Link href="/collaborations" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("collab.title")}</Link></li>
           </ul>
         </nav>
 

@@ -3,15 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import ProductForm from "@/components/ProductForm";
 import PhysicalProductForm from "@/components/PhysicalProductForm";
 import ImageUploader from "@/components/ImageUploader";
 import { categoryName } from "@/components/CategoriesSection";
-import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
-import { AuthProvider, useAuth } from "@/components/AuthProvider";
+import { useLanguage } from "@/components/LanguageProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { safeImageUrl } from "@/lib/safeUrl";
 import { notifyEvent } from "@/lib/notifyClient";
 
 function Stat({ label, value }) {
@@ -491,6 +490,7 @@ function SellerContent() {
   const saveSettings = async (e) => {
     e.preventDefault();
     setSettingsMsg("");
+    if (!settings.logo_url.trim()) return setSettingsMsg(t("sell.logoRequired"));
     if (settings.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.email.trim())) {
       return setSettingsMsg(t("store.emailInvalid"));
     }
@@ -599,44 +599,12 @@ function SellerContent() {
   const totalClicks = Object.values(analytics).reduce((s, a) => s + a.clicks, 0);
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">{t("dash.title")}</h1>
-        <span className="ms-auto flex gap-2">
-          <Link href="/seller/analytics" className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500">
-            {t("dash.analytics")}
-          </Link>
-          <Link href="/seller/trash" className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500">
-            {t("dash.trash")}
-          </Link>
-          <Link href="/seller/notifications" className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500">
-            {t("nt.title")}
-          </Link>
-          <Link href="/messages" className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500">
-            {t("nav.messages")}
-          </Link>
-          <Link href="/seller/landing" className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500">
-            {t("land.title")}
-          </Link>
-          <Link href="/seller/orders" className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500">
-            {t("land.orders")}
-          </Link>
-          <Link href="/seller/complaints" className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500">
-            {t("cmp.title")}
-          </Link>
-          <Link href="/seller/deals" className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500">
-            {t("deal.myDeals")}
-          </Link>
-          <Link href="/collaborations/mine" className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500">
-            {t("collab.title")}
-          </Link>
-          <Link href="/seller/market-intelligence" className="rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500">
-            {t("mi.nav")}
-          </Link>
-        </span>
-      </div>
+    <>
+      <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">{t("dash.title")}</h1>
 
-      <section className="mt-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6" aria-label={t("dash.storeInfo")}>
+
+
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6" aria-label={t("dash.storeInfo")}>
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">{seller.store_name}</h2>
           <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-bold text-slate-600 dark:text-slate-400">
@@ -731,7 +699,7 @@ function SellerContent() {
               <article key={p.id} className="flex gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={p.image_url || "/window.svg"}
+                  src={safeImageUrl(p.image_url) || "/window.svg"}
                   alt={p.title}
                   loading="lazy"
                   className="h-20 w-20 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 object-cover"
@@ -920,7 +888,7 @@ function SellerContent() {
               <article key={p.id} className="flex gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={p.image_url || "/window.svg"}
+                  src={safeImageUrl(p.image_url) || "/window.svg"}
                   alt={p.title}
                   loading="lazy"
                   className="h-20 w-20 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 object-cover"
@@ -1221,20 +1189,10 @@ function SellerContent() {
           )}
         </div>
       </section>
-    </main>
+    </>
   );
 }
 
 export default function SellerPage() {
-  return (
-    <LanguageProvider>
-      <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
-          <Header />
-          <SellerContent />
-          <Footer />
-        </div>
-      </AuthProvider>
-    </LanguageProvider>
-  );
+  return <SellerContent />;
 }
