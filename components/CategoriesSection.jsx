@@ -3,16 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
-import { getSupabaseClient } from "@/lib/supabaseClient";
+import CategoryGrid from "@/components/CategoryGrid";
+import { categoryName, loadCategoriesWithCounts } from "@/lib/categories";
 
-export function categoryName(cat, lang) {
-  if (lang === "ar") return cat.name_ar || cat.name_en || cat.slug;
-  if (lang === "fr") return cat.name_fr || cat.name_en || cat.slug;
-  return cat.name_en || cat.slug;
-}
+// Keep categoryName importable from here so existing importers of
+// "@/components/CategoriesSection" keep working unchanged.
+export { categoryName };
 
 export default function CategoriesSection() {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const [state, setState] = useState({ status: "loading", items: [] });
 
   useEffect(() => {
@@ -20,14 +19,8 @@ export default function CategoriesSection() {
     async function load() {
       setState({ status: "loading", items: [] });
       try {
-        const supabase = getSupabaseClient();
-        if (!supabase) throw new Error("Supabase not configured");
-        const { data, error } = await supabase
-          .from("categories")
-          .select("id,name_ar,name_fr,name_en,slug")
-          .order("created_at", { ascending: true });
-        if (error) throw error;
-        if (!cancelled) setState({ status: "ready", items: data || [] });
+        const items = await loadCategoriesWithCounts();
+        if (!cancelled) setState({ status: "ready", items });
       } catch {
         if (!cancelled) setState({ status: "error", items: [] });
       }
@@ -73,25 +66,17 @@ export default function CategoriesSection() {
       )}
 
       {state.status === "ready" && state.items.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {state.items.map((cat, i) => (
+        <>
+          <CategoryGrid items={state.items} showCounts />
+          <div className="mt-8 text-center">
             <Link
-              key={cat.id}
-              href={`/products?category=${encodeURIComponent(cat.slug)}`}
-              className="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-md"
+              href="/categories"
+              className="inline-block rounded-full border border-slate-200 dark:border-slate-700 px-6 py-2.5 text-sm font-bold text-emerald-700 dark:text-emerald-400 transition-colors hover:border-emerald-500"
             >
-              <span
-                aria-hidden="true"
-                className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-xl text-emerald-700 dark:text-emerald-400 transition-colors group-hover:bg-emerald-600 group-hover:text-white"
-              >
-                {["◈", "⬣", "⬢", "✦", "❖", "⬔"][i % 6]}
-              </span>
-              <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">
-                {categoryName(cat, lang)}
-              </span>
+              {t("categories.viewAll")}
             </Link>
-          ))}
-        </div>
+          </div>
+        </>
       )}
     </section>
   );

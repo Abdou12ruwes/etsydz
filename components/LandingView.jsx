@@ -60,6 +60,33 @@ function LandingContent({ slug }) {
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [contactBusy, setContactBusy] = useState(false);
+
+  const contactSeller = async () => {
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    setContactBusy(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) {
+        router.push("/login");
+        return;
+      }
+      const res = await fetch("/api/conversations/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ productSlug: product.slug }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (out?.id) router.push(`/messages/${out.id}`);
+    } finally {
+      setContactBusy(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -75,7 +102,7 @@ function LandingContent({ slug }) {
         }
         const { data: product } = await supabase
           .from("products")
-          .select("id,title,price,currency,image_url,images,description,seller_id,status,deleted_at,is_archived,discount_price")
+          .select("id,title,slug,price,currency,image_url,images,description,seller_id,status,deleted_at,is_archived,discount_price")
           .eq("id", lp.product_id)
           .maybeSingle();
         const { data: seller } = await supabase
@@ -338,6 +365,16 @@ function LandingContent({ slug }) {
         {lp.description && (
           <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-600 dark:text-slate-400">{lp.description}</p>
         )}
+        <div>
+          <button
+            type="button"
+            onClick={contactSeller}
+            disabled={contactBusy}
+            className="mt-3 inline-block rounded-2xl border border-slate-200 dark:border-slate-700 px-8 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-300 transition-colors hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-60"
+          >
+            {t("msg.contactSeller")}
+          </button>
+        </div>
       </section>
 
       {done ? (

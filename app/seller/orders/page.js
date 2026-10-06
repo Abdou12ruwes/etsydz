@@ -77,6 +77,30 @@ function OrdersContent() {
       setDelBusy(false);
     }
   };
+  const messageOrder = async (orderId, hasBuyer) => {
+    if (!hasBuyer) return;
+    setError("");
+    try {
+      const supabase = getSupabaseClient();
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) {
+        router.push("/login");
+        return;
+      }
+      const res = await fetch("/api/conversations/seller-start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ orderId }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out?.id) return setError(t("msg.failed"));
+      router.push(`/messages/${out.id}`);
+    } catch {
+      setError(t("msg.failed"));
+    }
+  };
+
   const setStatus = async (id, status) => {
     setError("");
     try {
@@ -175,6 +199,25 @@ function OrdersContent() {
                     </select>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-center">
+                    {o.buyer_id ? (
+                      <button
+                        type="button"
+                        onClick={() => messageOrder(o.id, true)}
+                        aria-label={t("msg.contactSeller")}
+                        title={t("msg.contactSeller")}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-sm text-emerald-700 dark:text-emerald-400 transition-colors hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950"
+                      >
+                        ✉
+                      </button>
+                    ) : (
+                      <a
+                        href={`tel:${o.buyer_phone}`}
+                        aria-label={o.buyer_phone}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-sm text-emerald-700 dark:text-emerald-400 transition-colors hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950"
+                      >
+                        ✆
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => setDelId(o.id)}

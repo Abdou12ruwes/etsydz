@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { signedUpload } from "@/lib/signedUpload";
+import { validateImageFile } from "@/lib/fileValidation";
 
 function normalizeSlug(value) {
   return value
@@ -68,6 +70,14 @@ function SellContent() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Store images are picked as files and uploaded only after the seller
+  // row exists (storage RLS requires an owned seller record).
+  const [logoFile, setLogoFile] = useState(null);
+  const [logoPreview, setLogoPreview] = useState("");
+  const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreview, setBannerPreview] = useState("");
+  const logoInputRef = useRef(null);
+  const bannerInputRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,6 +115,38 @@ function SellContent() {
     }));
   };
 
+  const pickFile = (which) => (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setError("");
+    const check = validateImageFile(f.name, f.size, f.type);
+    if (!check.ok) {
+      return setError(t(check.reason === "size" ? "up.tooLarge" : "up.badType"));
+    }
+    if (which === "logo") {
+      if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview);
+      setLogoFile(f);
+      setLogoPreview(URL.createObjectURL(f));
+    } else {
+      if (bannerPreview.startsWith("blob:")) URL.revokeObjectURL(bannerPreview);
+      setBannerFile(f);
+      setBannerPreview(URL.createObjectURL(f));
+    }
+  };
+
+  const clearFile = (which) => () => {
+    if (which === "logo") {
+      if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview);
+      setLogoFile(null);
+      setLogoPreview("");
+    } else {
+      if (bannerPreview.startsWith("blob:")) URL.revokeObjectURL(bannerPreview);
+      setBannerFile(null);
+      setBannerPreview("");
+    }
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     setError("");
@@ -112,8 +154,6 @@ function SellContent() {
     const slug = form.slug.trim();
     const description = form.description.trim();
     const website = form.website.trim();
-    const logo = form.logo.trim();
-    const banner = form.banner.trim();
     const storeType = form.storeType;
     const phone = form.phone.trim();
     const email = form.email.trim();
@@ -126,8 +166,8 @@ function SellContent() {
     if (!/^[a-z0-9-]+$/.test(slug)) return setError(t("sell.slugInvalid"));
     if (storeType !== "digital" && storeType !== "physical") return setError(t("store.typeRequired"));
     if (description.length > 500) return setError(t("sell.descTooLong"));
-    if (!logo) return setError(t("sell.logoRequired"));
-    if (!isHttpsUrl(website) || !isHttpsUrl(logo) || !isHttpsUrl(banner))
+    if (!logoFile) return setError(t("sell.logoRequired"));
+    if (!isHttpsUrl(website))
       return setError(t("sell.invalidUrl"));
     if (storeType === "physical") {
       if (!description) return setError(t("sell.descTooLong"));
@@ -141,32 +181,84 @@ function SellContent() {
     try {
       const supabase = getSupabaseClient();
       if (!supabase || !user) throw new Error("not authenticated");
+      // Phase 1: create the pending seller row first (or reuse the one
+      // from a previous interrupted attempt). Storage RLS only allows
+      // uploads under an owned seller record, and owners cannot delete
+      // their row, so images are uploaded right after creation.
       // user_id comes ONLY from the session. status is hardcoded pending:
       // the client can never submit approved/suspended.
-      const { data, error: insertError } = await supabase
+      const { data: existing } = await supabase
         .from("sellers")
-        .insert({
-          user_id: user.id,
-          store_name: name,
-          slug,
-          description: description || null,
-          website_url: website || null,
-          logo_url: logo || null,
-          banner_url: banner || null,
-          status: "pending",
-          store_type: storeType,
-          phone: storeType === "physical" ? phone : null,
-          email: storeType === "physical" ? email : null,
-          facebook_url: facebook || null,
-          tiktok_url: tiktok || null,
-        })
-        .select("id,store_name,slug,status")
-        .single();
-      if (insertError) {
-        if (insertError.code === "23505") return setError(t("sell.duplicate"));
-        return setError(t("sell.submitFailed"));
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      const base = {
+        store_name: name,
+        slug,
+        description: description || null,
+        website_url: website || null,
+        store_type: storeType,
+        phone: storeType === "physical" ? phone : null,
+        email: storeType === "physical" ? email : null,
+        facebook_url: facebook || null,
+        tiktok_url: tiktok || null,
+      };
+      let data;
+      if (existing) {
+        const { data: updated, error: updateError } = await supabase
+          .from("sellers")
+          .update(base)
+          .eq("id", existing.id)
+          .eq("user_id", user.id)
+          .select("id,store_name,slug,status")
+          .single();
+        if (updateError) {
+          if (updateError.code === "23505") return setError(t("sell.duplicate"));
+          return setError(t("sell.submitFailed"));
+        }
+        data = updated;
+      } else {
+        const { data: created, error: insertError } = await supabase
+          .from("sellers")
+          .insert({ user_id: user.id, logo_url: null, banner_url: null, status: "pending", ...base })
+          .select("id,store_name,slug,status")
+          .single();
+        if (insertError) {
+          if (insertError.code === "23505") return setError(t("sell.duplicate"));
+          return setError(t("sell.submitFailed"));
+        }
+        data = created;
       }
-      setStore(data);
+      // Phase 2: upload the picked images under the new seller folder.
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "");
+      const uploadImage = async (file, kind) => {
+        const ext = file.name.toLowerCase().split(".").pop();
+        const path = `sellers/${data.id}/${kind}.${ext}`;
+        await signedUpload({ bucket: "product-images", path, file });
+        return `${supabaseUrl}/storage/v1/object/public/product-images/${path}`;
+      };
+      let logoUrl;
+      try {
+        logoUrl = await uploadImage(logoFile, "logo");
+      } catch {
+        return setError(t("up.failed"));
+      }
+      let bannerUrl = null;
+      if (bannerFile) {
+        try {
+          bannerUrl = await uploadImage(bannerFile, "banner");
+        } catch {
+          // Banner is optional: keep going with the logo only.
+        }
+      }
+      // Phase 3: attach the uploaded URLs to the seller row.
+      const { error: updateError } = await supabase
+        .from("sellers")
+        .update({ logo_url: logoUrl, banner_url: bannerUrl })
+        .eq("id", data.id)
+        .eq("user_id", user.id);
+      if (updateError) return setError(t("sell.submitFailed"));
+      setStore({ ...data, logo_url: logoUrl, banner_url: bannerUrl });
       setSuccess(true);
     } catch {
       setError(t("sell.submitFailed"));
@@ -361,32 +453,54 @@ function SellContent() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="sell-logo" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                {t("sell.logo")}
-              </label>
-              <input
-                id="sell-logo"
-                type="url"
-                value={form.logo}
-                onChange={set("logo")}
-                placeholder="https://"
-                className={inputCls}
-                dir="ltr"
-              />
+              <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                {t("sell.logo")} *
+              </span>
+              {logoPreview ? (
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={logoPreview} alt="" className="h-16 w-16 rounded-xl border border-slate-200 dark:border-slate-700 object-cover" />
+                  <button type="button" onClick={clearFile("logo")} className="h-9 rounded-lg border border-slate-200 dark:border-slate-700 px-3 text-xs font-bold text-red-600 dark:text-red-400 hover:border-red-300">
+                    {t("up.remove")}
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    className="h-11 rounded-xl border border-slate-200 dark:border-slate-700 px-4 text-sm font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500"
+                  >
+                    {t("up.uploadImage")}
+                  </button>
+                  <input ref={logoInputRef} type="file" accept="image/*" onChange={pickFile("logo")} className="hidden" aria-label={t("sell.logo")} />
+                </div>
+              )}
             </div>
             <div>
-              <label htmlFor="sell-banner" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 {t("sell.banner")}
-              </label>
-              <input
-                id="sell-banner"
-                type="url"
-                value={form.banner}
-                onChange={set("banner")}
-                placeholder="https://"
-                className={inputCls}
-                dir="ltr"
-              />
+              </span>
+              {bannerPreview ? (
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={bannerPreview} alt="" className="h-16 w-16 rounded-xl border border-slate-200 dark:border-slate-700 object-cover" />
+                  <button type="button" onClick={clearFile("banner")} className="h-9 rounded-lg border border-slate-200 dark:border-slate-700 px-3 text-xs font-bold text-red-600 dark:text-red-400 hover:border-red-300">
+                    {t("up.remove")}
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => bannerInputRef.current?.click()}
+                    className="h-11 rounded-xl border border-slate-200 dark:border-slate-700 px-4 text-sm font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500"
+                  >
+                    {t("up.uploadImage")}
+                  </button>
+                  <input ref={bannerInputRef} type="file" accept="image/*" onChange={pickFile("banner")} className="hidden" aria-label={t("sell.banner")} />
+                </div>
+              )}
             </div>
           </div>
           {error && (

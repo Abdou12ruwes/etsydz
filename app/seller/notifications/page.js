@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import ConfirmModal from "@/components/ConfirmModal";
 
 const PAGE_SIZE = 20;
 
@@ -17,6 +18,9 @@ function NotificationsContent() {
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const [error, setError] = useState("");
+  const [showClear, setShowClear] = useState(false);
+  const [clearBusy, setClearBusy] = useState(false);
 
   const load = async (supabase, uid, p) => {
     const { data, count } = await supabase
@@ -81,8 +85,35 @@ function NotificationsContent() {
 
   const remove = async (id) => {
     const supabase = getSupabaseClient();
-    await supabase.from("notifications").delete().eq("id", id).eq("recipient_user_id", user.id);
+    // RLS: recipient deletes own rows only; scope the filter explicitly.
+    const { error: err } = await supabase
+      .from("notifications")
+      .delete()
+      .eq("id", id)
+      .eq("recipient_user_id", user.id);
+    if (err) return setError(t("dash.saveFailed"));
+    setError("");
     setItems((list) => list.filter((n) => n.id !== id));
+    setTotal((n) => Math.max(0, n - 1));
+  };
+
+  const clearAll = async () => {
+    setClearBusy(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase.from("notifications").delete().eq("recipient_user_id", user.id);
+      if (err) {
+        setError(t("dash.saveFailed"));
+        setShowClear(false);
+        return;
+      }
+      setError("");
+      setItems([]);
+      setTotal(0);
+      setShowClear(false);
+    } finally {
+      setClearBusy(false);
+    }
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -112,16 +143,30 @@ function NotificationsContent() {
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
       <div className="flex items-center gap-3">
         <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100">{t("nt.title")}</h1>
-        {items.some((n) => !n.is_read) && (
-          <button
-            type="button"
-            onClick={markAll}
-            className="ms-auto h-9 rounded-full border border-slate-200 dark:border-slate-700 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500"
-          >
-            {t("nt.markAllRead")}
-          </button>
-        )}
+        <div className="ms-auto flex items-center gap-2">
+          {items.some((n) => !n.is_read) && (
+            <button
+              type="button"
+              onClick={markAll}
+              className="h-9 rounded-full border border-slate-200 dark:border-slate-700 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500"
+            >
+              {t("nt.markAllRead")}
+            </button>
+          )}
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowClear(true)}
+              className="h-9 rounded-full border border-slate-200 dark:border-slate-700 px-4 text-xs font-bold text-red-600 dark:text-red-400 hover:border-red-300"
+            >
+              {t("nt.clearAll")}
+            </button>
+          )}
+        </div>
       </div>
+      {error && (
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>
+      )}
       {items.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
           {t("nt.empty")}
@@ -207,6 +252,15 @@ function NotificationsContent() {
       <Link href="/seller" className="mt-6 inline-block text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
         ← {t("dash.title")}
       </Link>
+      {showClear && (
+        <ConfirmModal
+          title={t("nt.clearAll")}
+          lines={[t("nt.clearAllHint")]}
+          onConfirm={clearAll}
+          onCancel={() => !clearBusy && setShowClear(false)}
+          busy={clearBusy}
+        />
+      )}
     </main>
   );
 }

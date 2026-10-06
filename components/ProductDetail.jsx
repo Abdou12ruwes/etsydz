@@ -15,6 +15,7 @@ import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { notifyEvent } from "@/lib/notifyClient";
+import { WILAYAS, wilayaLabel } from "@/lib/wilayas";
 function ContactSeller({ productSlug, sellerId, big }) {
   const { t } = useLanguage();
   const { user, loading } = useAuth();
@@ -91,6 +92,163 @@ function ContactSeller({ productSlug, sellerId, big }) {
   );
 }
 
+function BuyModal({ product, user, onClose }) {
+  const { lang, t } = useLanguage();
+  const [form, setForm] = useState({ name: "", phone: "", wilaya: "", commune: "", address: "", qty: 1 });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(null);
+
+  // Prefill from the account: profile name + last order contact details.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const supabase = getSupabaseClient();
+        if (!supabase) return;
+        const [{ data: prof }, { data: last }] = await Promise.all([
+          supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+          supabase
+            .from("orders")
+            .select("buyer_name,buyer_phone,buyer_city,buyer_address")
+            .eq("buyer_id", user.id)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ]);
+        if (cancelled) return;
+        setForm((f) => ({
+          ...f,
+          name: prof?.full_name || last?.buyer_name || "",
+          phone: last?.buyer_phone || "",
+          address: last?.buyer_address || "",
+        }));
+      } catch {
+        // Prefill is best-effort; the buyer types manually otherwise.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
+    const name = form.name.trim();
+    const phone = form.phone.trim();
+    const address = form.address.trim();
+    if (!name) return setError(t("ord.nameRequired"));
+    if (!phone) return setError(t("ord.phoneRequired"));
+    if (!form.wilaya) return setError(t("ord.wilayaRequired"));
+    if (!form.commune.trim()) return setError(t("ord.communeRequired"));
+    if (!address) return setError(t("ord.addressRequired"));
+    const qty = Number(form.qty) || 1;
+    setBusy(true);
+    try {
+      const supabase = getSupabaseClient();
+      let token = null;
+      if (supabase) {
+        const { data } = await supabase.auth.getSession();
+        token = data?.session?.access_token || null;
+      }
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch("/api/orders/direct", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          productSlug: product.slug,
+          fullName: name,
+          phone,
+          address,
+          city: wilayaLabel(form.wilaya, lang),
+          quantity: qty,
+          note: form.commune.trim(),
+        }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out?.ok) {
+        if (out?.error === "rate-limited") return setError(t("msg.rateLimited"));
+        return setError(t("ord.failed"));
+      }
+      setDone(out);
+    } catch {
+      setError(t("ord.failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputCls = "h-12 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white";
+
+  return (
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-4 sm:items-center" onClick={onClose}>
+      <div className="anim-pop-in w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-5 shadow-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
+        {done ? (
+          <div className="p-4 text-center" role="status">
+            <p className="text-3xl" aria-hidden="true">✓</p>
+            <p className="mt-2 text-base font-extrabold text-emerald-800 dark:text-emerald-300">{t("ord.success")}</p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {t("ord.total")}: {Number(done.total_amount).toLocaleString()} {done.currency}
+            </p>
+            <button type="button" onClick={onClose} className="mt-4 h-11 w-full rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700">
+              {t("dash.confirmYes") === "dash.confirmYes" ? "OK" : t("ord.success")}
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={submit} noValidate>
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-extrabold text-slate-900 dark:text-slate-100">{product.title}</h2>
+                <p className="mt-0.5 text-sm font-black text-emerald-700 dark:text-emerald-400">
+                  {Number(product.price).toLocaleString()} {product.currency}
+                </p>
+              </div>
+              <button type="button" onClick={onClose} aria-label="✕" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500">
+                ✕
+              </button>
+            </div>
+            <div className="flex flex-col gap-3">
+              <input value={form.name} onChange={set("name")} autoComplete="name" maxLength={120} placeholder={t("ord.fullName")} className={inputCls} />
+              <input value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/[^0-9+\s]/g, "").slice(0, 20) }))} type="tel" autoComplete="tel" maxLength={20} dir="ltr" placeholder={t("ord.phone")} className={inputCls} />
+              <div className="grid grid-cols-2 gap-3">
+                <select value={form.wilaya} onChange={set("wilaya")} className={inputCls} aria-label={t("ord.wilaya")}>
+                  <option value="">{t("ord.wilaya")}</option>
+                  {WILAYAS.map((w) => (
+                    <option key={w.code} value={w.code}>
+                      {w.code} - {lang === "ar" ? w.ar : lang === "fr" ? w.fr : w.ar}
+                    </option>
+                  ))}
+                </select>
+                <input value={form.commune} onChange={set("commune")} maxLength={120} placeholder={t("ord.commune")} className={inputCls} />
+              </div>
+              <input value={form.address} onChange={set("address")} autoComplete="street-address" maxLength={300} placeholder={t("ord.address")} className={inputCls} />
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2">
+                <span className="text-sm font-bold text-slate-600 dark:text-slate-300">{t("ord.quantity")}</span>
+                <span className="flex items-center gap-3">
+                  <button type="button" onClick={() => setForm((f) => ({ ...f, qty: Math.max(1, (Number(f.qty) || 1) - 1) }))} aria-label="-" className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-lg font-black">−</button>
+                  <span className="min-w-6 text-center text-sm font-black tabular-nums" aria-live="polite">{form.qty}</span>
+                  <button type="button" onClick={() => setForm((f) => ({ ...f, qty: Math.min(99, (Number(f.qty) || 1) + 1) }))} aria-label="+" className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-lg font-black text-white">+</button>
+                </span>
+              </div>
+            </div>
+            {error && (
+              <p role="alert" className="mt-3 rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>
+            )}
+            <button type="submit" disabled={busy} className="mt-4 h-12 w-full rounded-2xl bg-emerald-600 text-base font-black text-white transition-colors hover:bg-emerald-700 disabled:opacity-60">
+              {busy ? "..." : t("ord.orderNow")}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ProductDetail({ slug }) {
   const { lang, t } = useLanguage();
   const { user } = useAuth();
@@ -98,6 +256,7 @@ function ProductDetail({ slug }) {
   const [state, setState] = useState({ status: "loading", product: null, seller: null, category: null, variants: [] });
   const [dlBusy, setDlBusy] = useState(false);
   const [dlError, setDlError] = useState("");
+  const [showBuy, setShowBuy] = useState(false);
   const viewRecorded = useRef(false);
 
   useEffect(() => {
@@ -459,7 +618,17 @@ function ProductDetail({ slug }) {
           <div className="mt-6">
             {physical ? (
               <div>
-                <ContactSeller productSlug={product.slug} sellerId={product.seller_id} big />
+                <button
+                  type="button"
+                  onClick={() => setShowBuy(true)}
+                  disabled={qty <= 0}
+                  className="flex w-full items-center justify-center rounded-2xl bg-emerald-600 px-8 py-4 text-base font-black text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {t("ord.orderNow")}
+                </button>
+                <div className="mt-3">
+                  <ContactSeller productSlug={product.slug} sellerId={product.seller_id} big />
+                </div>
                 <p className="mt-3 text-xs leading-5 text-slate-400 dark:text-slate-500">
                   {qty <= 0 ? t("phys.outOfStock") : t("phys.contactSeller")}
                 </p>
@@ -508,6 +677,7 @@ function ProductDetail({ slug }) {
       </div>
 
       <ReviewSection productId={product.id} />
+      {showBuy && <BuyModal product={product} user={user} onClose={() => setShowBuy(false)} />}
     </main>
   );
 }

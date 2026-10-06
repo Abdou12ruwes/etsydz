@@ -71,9 +71,12 @@ function AdminContent() {
     const { data } = await supabase.auth.getSession();
     const token = data?.session?.access_token;
     if (!token) throw new Error("auth");
+    // fetch body must be a string: serialize objects (DELETE with a plain
+    // object body would otherwise throw before the request is even sent).
     const res = await fetch(path, {
       ...(opts || {}),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: opts?.body ? JSON.stringify(opts.body) : undefined,
     });
     return { status: res.status, payload: await res.json().catch(() => ({})) };
   };
