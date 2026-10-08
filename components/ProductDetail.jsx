@@ -92,9 +92,9 @@ function ContactSeller({ productSlug, sellerId, big }) {
   );
 }
 
-function BuyModal({ product, user, onClose }) {
+function BuyModal({ product, user, onClose, digital }) {
   const { lang, t } = useLanguage();
-  const [form, setForm] = useState({ name: "", phone: "", wilaya: "", commune: "", address: "", qty: 1 });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", wilaya: "", commune: "", address: "", qty: 1 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);
@@ -121,6 +121,7 @@ function BuyModal({ product, user, onClose }) {
         setForm((f) => ({
           ...f,
           name: prof?.full_name || last?.buyer_name || "",
+          email: user?.email || "",
           phone: last?.buyer_phone || "",
           address: last?.buyer_address || "",
         }));
@@ -140,13 +141,19 @@ function BuyModal({ product, user, onClose }) {
     setError("");
     const name = form.name.trim();
     const phone = form.phone.trim();
-    const address = form.address.trim();
+    const emailVal = form.email.trim();
     if (!name) return setError(t("ord.nameRequired"));
     if (!phone) return setError(t("ord.phoneRequired"));
-    if (!form.wilaya) return setError(t("ord.wilayaRequired"));
-    if (!form.commune.trim()) return setError(t("ord.communeRequired"));
-    if (!address) return setError(t("ord.addressRequired"));
-    const qty = Number(form.qty) || 1;
+    // Digital orders need only name + email + phone: no wilaya, commune,
+    // address or quantity.
+    if (digital) {
+      if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) return setError(t("ord.emailInvalid"));
+    }
+    const address = form.address.trim();
+    if (!digital && !form.wilaya) return setError(t("ord.wilayaRequired"));
+    if (!digital && !form.commune.trim()) return setError(t("ord.communeRequired"));
+    if (!digital && !address) return setError(t("ord.addressRequired"));
+    const qty = digital ? 1 : Number(form.qty) || 1;
     setBusy(true);
     try {
       const supabase = getSupabaseClient();
@@ -164,6 +171,7 @@ function BuyModal({ product, user, onClose }) {
           productSlug: product.slug,
           fullName: name,
           phone,
+          email: digital ? emailVal : undefined,
           address,
           city: wilayaLabel(form.wilaya, lang),
           quantity: qty,
@@ -215,6 +223,11 @@ function BuyModal({ product, user, onClose }) {
             <div className="flex flex-col gap-3">
               <input value={form.name} onChange={set("name")} autoComplete="name" maxLength={120} placeholder={t("ord.fullName")} className={inputCls} />
               <input value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/[^0-9+\s]/g, "").slice(0, 20) }))} type="tel" autoComplete="tel" maxLength={20} dir="ltr" placeholder={t("ord.phone")} className={inputCls} />
+              {digital && (
+                <input value={form.email} onChange={set("email")} type="email" autoComplete="email" maxLength={160} dir="ltr" placeholder={t("ord.field.email")} className={inputCls} />
+              )}
+              {!digital && (
+              <>
               <div className="grid grid-cols-2 gap-3">
                 <select value={form.wilaya} onChange={set("wilaya")} className={inputCls} aria-label={t("ord.wilaya")}>
                   <option value="">{t("ord.wilaya")}</option>
@@ -235,6 +248,8 @@ function BuyModal({ product, user, onClose }) {
                   <button type="button" onClick={() => setForm((f) => ({ ...f, qty: Math.min(99, (Number(f.qty) || 1) + 1) }))} aria-label="+" className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-lg font-black text-white">+</button>
                 </span>
               </div>
+              </>
+              )}
             </div>
             {error && (
               <p role="alert" className="mt-3 rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>
@@ -650,34 +665,34 @@ function ProductDetail({ slug }) {
                   <p role="alert" className="mt-2 text-sm font-medium text-red-600 dark:text-red-400">{dlError}</p>
                 )}
               </div>
-            ) : checkoutUrl ? (
-              <a
-                href={checkoutUrl}
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-                onClick={recordBuyClick}
-                className="flex h-13 items-center justify-center rounded-2xl bg-emerald-600 px-8 py-4 text-base font-black text-white transition-colors hover:bg-emerald-700"
-              >
-                {t("card.buyNow")}
-              </a>
             ) : (
               <div>
-                <span
-                  aria-disabled="true"
-                  className="flex cursor-not-allowed items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 px-8 py-4 text-base font-black text-slate-400 dark:text-slate-500"
+                <button
+                  type="button"
+                  onClick={() => setShowBuy(true)}
+                  className="flex w-full items-center justify-center rounded-2xl bg-emerald-600 px-8 py-4 text-base font-black text-white transition-colors hover:bg-emerald-700"
                 >
-                  {t("card.buyNow")}
-                </span>
-                <p className="mt-2 text-sm font-medium text-amber-700 dark:text-amber-400">{t("pd.unavailable")}</p>
+                  {t("ord.orderNow")}
+                </button>
+                {checkoutUrl && (
+                  <a
+                    href={checkoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    onClick={recordBuyClick}
+                    className="mt-3 flex w-full items-center justify-center rounded-2xl border border-slate-200 dark:border-slate-700 px-8 py-3.5 text-sm font-black text-slate-700 dark:text-slate-300 transition-colors hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400"
+                  >
+                    {t("card.buyNow")}
+                  </a>
+                )}
               </div>
             )}
-            <p className="mt-3 text-xs leading-5 text-slate-400 dark:text-slate-500">{t("pd.externalNote")}</p>
           </div>
         </div>
       </div>
 
       <ReviewSection productId={product.id} />
-      {showBuy && <BuyModal product={product} user={user} onClose={() => setShowBuy(false)} />}
+      {showBuy && <BuyModal product={product} user={user} digital={!physical} onClose={() => setShowBuy(false)} />}
     </main>
   );
 }

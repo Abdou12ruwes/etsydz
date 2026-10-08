@@ -67,7 +67,7 @@ export async function POST(request) {
   }
 
   // Resolve product + seller chain entirely server-side. Direct orders
-  // are for physical (cash-on-delivery) products only.
+  // cover physical (cash-on-delivery) and digital products.
   const { data: product } = await admin
     .from("products")
     .select("id,seller_id,price,currency,status,deleted_at,is_archived,product_type")
@@ -78,7 +78,7 @@ export async function POST(request) {
     product.status !== "published" ||
     product.deleted_at ||
     product.is_archived ||
-    product.product_type !== "physical"
+    (product.product_type !== "physical" && product.product_type !== "digital")
   ) {
     return NextResponse.json({ error: "not-eligible" }, { status: 403 });
   }
