@@ -180,6 +180,7 @@ function BuyModal({ product, user, onClose, digital }) {
       });
       const out = await res.json().catch(() => ({}));
       if (!res.ok || !out?.ok) {
+        if (out?.error === "too-soon") return setError(t("ord.tooSoon"));
         if (out?.error === "rate-limited") return setError(t("msg.rateLimited"));
         return setError(t("ord.failed"));
       }

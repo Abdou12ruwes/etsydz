@@ -5,8 +5,11 @@ import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { createNotification } from "@/lib/notifyServer";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Anti-fraud: one order per phone per product every 24 hours. A buyer who
+// just ordered cannot reorder the same product until a day passes.
+const DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const DAY_MAX = 1;
 const SPAM_WINDOW_MS = 60 * 60 * 1000;
-const SPAM_MAX = 5;
 
 // M-3 guest-order spam mitigation (defense in depth, all server-side):
 // phone rotation alone must not bypass throttling, so volume is ALSO
@@ -80,6 +83,7 @@ export async function POST(request) {
     address,
     city,
     quantity,
+    delivery,
     note,
   } = body || {};
 
@@ -120,7 +124,7 @@ export async function POST(request) {
   // Resolve landing + product + seller chain entirely server-side.
   const { data: landing } = await admin
     .from("landing_pages")
-    .select("id,seller_id,product_id,is_published,order_fields")
+    .select("id,seller_id,product_id,is_published,order_fields,sections")
     .eq("slug", landingSlug)
     .maybeSingle();
   if (!landing || !landing.is_published) {
@@ -151,31 +155,37 @@ export async function POST(request) {
 
   // Honor seller-disabled optional fields by dropping them server-side.
   const fields = landing.order_fields || {};
+  // Shipping is set by the seller per delivery method (sections JSON) and
+  // re-derived here — the client total is never trusted.
+  const sections = landing.sections && typeof landing.sections === "object" ? landing.sections : {};
+  const shipHome = Math.max(0, Number(sections.shipping_home) || 0);
+  const shipOffice = Math.max(0, Number(sections.shipping_office) || 0);
+  const shipping = delivery === "office" ? shipOffice : shipHome;
   const unitPrice = Number(product.price);
-  const total = Math.round(unitPrice * qty * 100) / 100;
+  const total = Math.round((unitPrice * qty + shipping) * 100) / 100;
 
-  // Light anti-spam: cap orders per phone+product per hour (kept as the
-  // second layer), plus per-product volume caps that phone/email rotation
-  // cannot bypass, plus a best-effort per-source attempt cap.
-  const since = new Date(Date.now() - SPAM_WINDOW_MS).toISOString();
+  // Anti-fraud: one order per phone+product every 24 hours. Layers below
+  // (per-product volume caps, per-source throttle) still apply on top.
+  const since = new Date(Date.now() - DAY_WINDOW_MS).toISOString();
   const { count: recent } = await admin
     .from("orders")
     .select("id", { count: "exact", head: true })
     .eq("product_id", product.id)
     .eq("buyer_phone", phoneNum)
     .gte("created_at", since);
-  if ((recent || 0) >= SPAM_MAX) {
-    return NextResponse.json({ error: "rate-limited" }, { status: 429 });
+  if ((recent || 0) >= DAY_MAX) {
+    return NextResponse.json({ error: "too-soon" }, { status: 429 });
   }
 
   // Per-product volume cap (unbypassable by rotating phones/emails: it
   // counts rows, not identifiers). Guests share a lower budget than
   // authenticated buyers, whose accounts are traceable.
+  const hourSince = new Date(Date.now() - SPAM_WINDOW_MS).toISOString();
   const { count: productRecent } = await admin
     .from("orders")
     .select("id", { count: "exact", head: true })
     .eq("product_id", product.id)
-    .gte("created_at", since);
+    .gte("created_at", hourSince);
   const productCap = buyerId ? PRODUCT_USER_MAX : PRODUCT_GUEST_MAX;
   if ((productRecent || 0) >= productCap) {
     return NextResponse.json({ error: "rate-limited" }, { status: 429 });
@@ -185,6 +195,8 @@ export async function POST(request) {
     return NextResponse.json({ error: "rate-limited" }, { status: 429 });
   }
 
+  const noteBase = String(note || "").trim().slice(0, 900);
+  const noteWithShip = shipping > 0 ? `${noteBase} · شحن: ${shipping} ${product.currency}`.replace(/^ · /, "") : noteBase;
   const { data: order, error } = await admin
     .from("orders")
     .insert({
@@ -197,7 +209,7 @@ export async function POST(request) {
       buyer_email: fields.email === false ? null : emailVal || null,
       buyer_address: fields.address === false ? null : String(address || "").trim().slice(0, 300) || null,
       buyer_city: fields.city === false ? null : String(city || "").trim().slice(0, 120) || null,
-      buyer_note: fields.note === false ? null : String(note || "").trim().slice(0, 1000) || null,
+      buyer_note: fields.note === false ? null : noteWithShip || null,
       quantity: qty,
       unit_price: unitPrice,
       total_amount: total,

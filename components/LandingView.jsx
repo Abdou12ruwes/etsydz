@@ -181,11 +181,13 @@ function LandingContent({ slug }) {
           address,
           city: wilayaLabel(form.wilaya, lang),
           quantity: Number(form.qty) || 1,
+          delivery: form.delivery,
           note: form.delivery === "office" ? "الاستلام من المكتب" : "التوصيل إلى المنزل",
         }),
       });
       const out = await res.json().catch(() => ({}));
       if (!res.ok || !out?.ok) {
+        if (out?.error === "too-soon") return setError(t("ord.tooSoon"));
         if (out?.error === "rate-limited") return setError(t("msg.rateLimited"));
         return setError(t("ord.failed"));
       }
@@ -244,7 +246,12 @@ function LandingContent({ slug }) {
 
   const salePrice = product.discount_price != null ? Number(product.discount_price) : Number(product.price);
   const hasDiscount = product.discount_price != null && Number(product.discount_price) < Number(product.price);
-  const total = Math.round(salePrice * (Number(form.qty) || 1) * 100) / 100;
+  // Manual per-method shipping set by the seller in the landing editor
+  // (sections JSON). Added to the total of the selected method only.
+  const shipHome = Math.max(0, Number(lp.sections?.shipping_home) || 0);
+  const shipOffice = Math.max(0, Number(lp.sections?.shipping_office) || 0);
+  const shipping = form.delivery === "office" ? shipOffice : shipHome;
+  const total = Math.round((salePrice * (Number(form.qty) || 1) + shipping) * 100) / 100;
 
   const communeList = communesFor(form.wilaya);
   const showCustomCommune = form.commune === "__other";
@@ -440,8 +447,8 @@ function LandingContent({ slug }) {
             <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">{t("ord.deliveryType")}</span>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { v: "home", label: t("ord.homeDelivery") },
-                { v: "office", label: t("ord.officeDelivery") },
+                { v: "home", label: t("ord.homeDelivery"), price: shipHome },
+                { v: "office", label: t("ord.officeDelivery"), price: shipOffice },
               ].map((o) => (
                 <button
                   key={o.v}
@@ -450,7 +457,10 @@ function LandingContent({ slug }) {
                   aria-pressed={form.delivery === o.v}
                   className={`rounded-2xl border-2 px-4 py-3 text-sm font-bold transition-all ${form.delivery === o.v ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300" : "border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-emerald-300"}`}
                 >
-                  {o.label}
+                  <span className="block">{o.label}</span>
+                  <span className="mt-1 block text-xs font-black tabular-nums opacity-80" dir="ltr">
+                    +{o.price.toLocaleString()} {product.currency}
+                  </span>
                 </button>
               ))}
             </div>
@@ -478,6 +488,9 @@ function LandingContent({ slug }) {
                 −
               </button>
             </div>
+            <p className="mt-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
+              {t("ord.shipping")}: {shipping.toLocaleString()} {product.currency} · {t("ord.total")}: {total.toLocaleString()} {product.currency}
+            </p>
           </div>
           {error && (
             <p role="alert" className="rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>

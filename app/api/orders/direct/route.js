@@ -5,8 +5,10 @@ import { readJsonBody } from "@/lib/requestGuard";
 import { createNotification } from "@/lib/notifyServer";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const SPAM_WINDOW_MS = 60 * 60 * 1000;
-const SPAM_MAX = 5;
+// Anti-fraud: one order per phone per product every 24 hours (same rule as
+// landing orders).
+const DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const DAY_MAX = 1;
 
 // Direct cash-on-delivery order from the product page (no landing page
 // required). Price, seller and product are ALWAYS re-derived server-side;
@@ -94,16 +96,16 @@ export async function POST(request) {
   const unitPrice = Number(product.price);
   const total = Math.round(unitPrice * qty * 100) / 100;
 
-  // Light anti-spam: cap orders per phone+product per hour.
-  const since = new Date(Date.now() - SPAM_WINDOW_MS).toISOString();
+  // Anti-fraud: one order per phone+product every 24 hours.
+  const since = new Date(Date.now() - DAY_WINDOW_MS).toISOString();
   const { count: recent } = await admin
     .from("orders")
     .select("id", { count: "exact", head: true })
     .eq("product_id", product.id)
     .eq("buyer_phone", phoneNum)
     .gte("created_at", since);
-  if ((recent || 0) >= SPAM_MAX) {
-    return NextResponse.json({ error: "rate-limited" }, { status: 429 });
+  if ((recent || 0) >= DAY_MAX) {
+    return NextResponse.json({ error: "too-soon" }, { status: 429 });
   }
 
   const { data: order, error } = await admin

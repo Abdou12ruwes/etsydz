@@ -15,6 +15,7 @@ function Editor({ landingId }) {
   const [phase, setPhase] = useState("loading");
   const [sellerId, setSellerId] = useState(null);
   const [form, setForm] = useState(null);
+  const [sectionsBase, setSectionsBase] = useState({});
   const [galleryUrl, setGalleryUrl] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -50,7 +51,10 @@ function Editor({ landingId }) {
         hero_image: lp.hero_image || "",
         gallery: lp.gallery || [],
         is_published: lp.is_published,
+        shipping_home: lp.sections?.shipping_home ?? "",
+        shipping_office: lp.sections?.shipping_office ?? "",
       });
+      setSectionsBase(lp.sections && typeof lp.sections === "object" ? lp.sections : {});
       const [{ count: v }, { count: o }] = await Promise.all([
         supabase.from("landing_page_events").select("id", { count: "exact", head: true }).eq("landing_page_id", landingId).eq("event", "view"),
         supabase.from("orders").select("id", { count: "exact", head: true }).eq("landing_page_id", landingId),
@@ -76,6 +80,17 @@ function Editor({ landingId }) {
     const slug = form.slug.trim().toLowerCase();
     if (!/^[a-z0-9-]+$/.test(slug)) return setError(t("land.slugInvalid"));
     if (!form.title.trim()) return setError(t("prod.titleRequired"));
+    // Manual shipping prices per delivery method. Stored inside the
+    // free-form sections JSON (no migration needed); empty means free.
+    const numOrNull = (v) => {
+      if (v === "" || v == null) return null;
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 0 || n > 99999999) return "bad";
+      return Math.round(n * 100) / 100;
+    };
+    const shipHome = numOrNull(form.shipping_home);
+    const shipOffice = numOrNull(form.shipping_office);
+    if (shipHome === "bad" || shipOffice === "bad") return setError(t("phys.shippingFee"));
     try {
       const supabase = getSupabaseClient();
       const { error } = await supabase
@@ -87,6 +102,7 @@ function Editor({ landingId }) {
           hero_image: form.hero_image.trim() || null,
           gallery: form.gallery,
           is_published: publish,
+          sections: { ...sectionsBase, shipping_home: shipHome, shipping_office: shipOffice },
         })
         .eq("id", landingId)
         .eq("seller_id", sellerId);
@@ -95,6 +111,7 @@ function Editor({ landingId }) {
         return setError(t("land.saveFailed"));
       }
       setForm((f) => ({ ...f, slug, is_published: publish }));
+      setSectionsBase((b) => ({ ...b, shipping_home: shipHome, shipping_office: shipOffice }));
       setNotice(t("land.saved"));
     } catch {
       setError(t("land.saveFailed"));
@@ -156,6 +173,16 @@ function Editor({ landingId }) {
         <div>
           <label className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300" htmlFor="le-desc">{t("land.heroDesc")}</label>
           <textarea id="le-desc" value={form.description} onChange={set("description")} rows={3} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm outline-none focus:border-emerald-500" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300" htmlFor="le-ship-home">{t("land.shipHome")}</label>
+            <input id="le-ship-home" type="number" min="0" step="1" inputMode="decimal" dir="ltr" value={form.shipping_home} onChange={(e) => setForm((f) => ({ ...f, shipping_home: e.target.value.slice(0, 12) }))} placeholder="0" className={inputCls} />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300" htmlFor="le-ship-office">{t("land.shipOffice")}</label>
+            <input id="le-ship-office" type="number" min="0" step="1" inputMode="decimal" dir="ltr" value={form.shipping_office} onChange={(e) => setForm((f) => ({ ...f, shipping_office: e.target.value.slice(0, 12) }))} placeholder="0" className={inputCls} />
+          </div>
         </div>
         <div>
           <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">{t("land.heroImage")}</span>

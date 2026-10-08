@@ -54,6 +54,7 @@ function SellerContent() {
   const [serverError, setServerError] = useState("");
   const [notice, setNotice] = useState("");
   const [pendingTrash, setPendingTrash] = useState(null);
+  const [busyStatusId, setBusyStatusId] = useState(null);
   const [showPhysForm, setShowPhysForm] = useState(false);
   const [editingPhys, setEditingPhys] = useState(null);
   const [physPendingId, setPhysPendingId] = useState(null);
@@ -270,8 +271,6 @@ function SellerContent() {
   const isPhysical = seller?.store_type === "physical";
   const digitalProducts = products.filter((p) => p.product_type !== "physical");
   const physProducts = products.filter((p) => p.product_type === "physical");
-  const physPublished = physProducts.filter((p) => p.status === "published").length;
-  const physDrafts = physProducts.filter((p) => p.status === "draft").length;
   const outOfStock = physProducts.filter((p) => (p.stock_quantity ?? 0) <= 0).length;
   const lowStock = physProducts.filter((p) => (p.stock_quantity ?? 0) > 0 && (p.stock_quantity ?? 0) <= 5).length;
 
@@ -409,15 +408,18 @@ function SellerContent() {
   };
 
   const setStatus = async (p, to) => {
+    if (busyStatusId) return;
     setServerError("");
+    setNotice("");
     if (to === "published") {
       // Physical and digital products have different completeness rules.
       const blocked =
         p.product_type === "physical"
           ? physPublishBlocker(p)
           : publishBlocker(p);
-      if (blocked) return setServerError(t("dash.publishNeeds"));
+      if (blocked) return setServerError(`${t("dash.publishNeeds")} (${blocked})`);
     }
+    setBusyStatusId(p.id);
     try {
       const supabase = getSupabaseClient();
       const { error } = await supabase
@@ -426,10 +428,13 @@ function SellerContent() {
         .eq("id", p.id)
         .eq("seller_id", seller.id);
       if (error) return setServerError(t("dash.saveFailed"));
+      setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, status: to } : x)));
       setNotice(to === "published" ? t("dash.publishedOk") : t("dash.unpublishedOk"));
       await reloadProducts();
     } catch {
       setServerError(t("dash.saveFailed"));
+    } finally {
+      setBusyStatusId(null);
     }
   };
 
@@ -647,8 +652,11 @@ function SellerContent() {
       {!isPhysical && (
       <section className="mt-8" aria-labelledby="my-products">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="my-products" className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
+          <h2 id="my-products" className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-slate-100">
             {t("dash.myProducts")}
+            <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-[11px] font-black uppercase text-white">
+              {t("phys.digital")}
+            </span>
           </h2>
           {!showForm && (
             <button
@@ -774,19 +782,21 @@ function SellerContent() {
                       {p.status === "published" ? (
                         <button
                           type="button"
+                          disabled={busyStatusId === p.id}
                           onClick={() => setStatus(p, "draft")}
-                          className="h-8 rounded-lg border border-amber-400 px-3 text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950"
+                          className="h-8 rounded-lg border border-amber-400 px-3 text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950 disabled:opacity-60"
                         >
-                          {t("dash.unpublish")}
+                          {busyStatusId === p.id ? "..." : t("dash.unpublish")}
                         </button>
                       ) : (
                         approved && (
                           <button
                             type="button"
+                            disabled={busyStatusId === p.id}
                             onClick={() => setStatus(p, "published")}
-                            className="h-8 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
+                            className="h-8 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
                           >
-                            {t("dash.publish")}
+                            {busyStatusId === p.id ? "..." : t("dash.publish")}
                           </button>
                         )
                       )}
@@ -810,8 +820,11 @@ function SellerContent() {
       {isPhysical && (
       <section className="mt-8" aria-labelledby="phys-products">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="phys-products" className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
+          <h2 id="phys-products" className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-slate-100">
             {t("dash.myProducts")}
+            <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-black uppercase text-white">
+              {t("phys.physical")}
+            </span>
           </h2>
           {!showPhysForm && (
             <button
@@ -831,14 +844,9 @@ function SellerContent() {
         </div>
 
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label={t("dash.statProducts")} value={physProducts.length} />
-          <Stat label={t("dash.statPublished")} value={physPublished} />
           <Stat label={t("phys.inquiries")} value={inquiries} />
-          <Stat label={t("dash.statReviews")} value={engagement.reviews} />
-          <Stat label={t("dash.statRating")} value={engagement.rating || "–"} />
           <Stat label={t("phys.stockAlerts")} value={lowStock} />
           <Stat label={t("phys.outOfStock")} value={outOfStock} />
-          <Stat label={t("dash.statDrafts")} value={physDrafts} />
         </div>
 
         {(lowStock > 0 || outOfStock > 0) && (
@@ -974,13 +982,13 @@ function SellerContent() {
                         {t("dash.duplicate")}
                       </button>
                       {p.status === "published" ? (
-                        <button type="button" onClick={() => setStatus(p, "draft")} className="h-8 rounded-lg border border-amber-400 px-3 text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950">
-                          {t("dash.unpublish")}
+                        <button type="button" disabled={busyStatusId === p.id} onClick={() => setStatus(p, "draft")} className="h-8 rounded-lg border border-amber-400 px-3 text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950 disabled:opacity-60">
+                          {busyStatusId === p.id ? "..." : t("dash.unpublish")}
                         </button>
                       ) : (
                         approved && (
-                          <button type="button" onClick={() => setStatus(p, "published")} className="h-8 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700">
-                            {t("dash.publish")}
+                          <button type="button" disabled={busyStatusId === p.id} onClick={() => setStatus(p, "published")} className="h-8 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60">
+                            {busyStatusId === p.id ? "..." : t("dash.publish")}
                           </button>
                         )
                       )}

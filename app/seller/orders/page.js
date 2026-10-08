@@ -148,64 +148,85 @@ function OrdersContent() {
           {t("ord.empty")}
         </p>
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-          <table className="w-full min-w-[900px] border-collapse bg-white dark:bg-slate-900 text-start text-xs">
-            <thead>
-              <tr className="bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                <th scope="col" className="whitespace-nowrap px-4 py-3 text-start font-bold">{t("ord.fullName")}</th>
-                <th scope="col" className="whitespace-nowrap px-4 py-3 text-start font-bold">{t("ord.phone")}</th>
-                <th scope="col" className="whitespace-nowrap px-4 py-3 text-start font-bold">{t("ord.wilaya")}</th>
-                <th scope="col" className="whitespace-nowrap px-4 py-3 text-start font-bold">{t("ord.commune")}</th>
-                <th scope="col" className="whitespace-nowrap px-4 py-3 text-start font-bold">{t("land.product")}</th>
-                <th scope="col" className="whitespace-nowrap px-4 py-3 text-center font-bold">{t("ord.quantity")}</th>
-                <th scope="col" className="whitespace-nowrap px-4 py-3 text-end font-bold">{t("ord.total")}</th>
-                <th scope="col" className="whitespace-nowrap px-4 py-3 text-start font-bold">{t("ord.date")}</th>
-                <th scope="col" className="whitespace-nowrap px-4 py-3 text-start font-bold">{t("ord.status")}</th>
-                <th scope="col" className="w-16 whitespace-nowrap px-4 py-3 text-center font-bold">{t("dash.delete")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((o) => (
-                <tr key={o.id} className="border-t border-slate-100 dark:border-slate-800 align-top transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                  <td className="max-w-[160px] px-4 py-3">
-                    <p className="truncate font-extrabold text-slate-900 dark:text-slate-100">{o.buyer_name}</p>
-                    {o.buyer_email && <p className="mt-0.5 truncate text-slate-400 dark:text-slate-500" dir="ltr">{o.buyer_email}</p>}
-                    {o.buyer_note && <p className="mt-0.5 line-clamp-2 text-slate-500 dark:text-slate-400">{o.buyer_note}</p>}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 font-bold text-slate-700 dark:text-slate-300" dir="ltr">{o.buyer_phone}</td>
-                  <td className="max-w-[140px] truncate px-4 py-3 text-slate-600 dark:text-slate-400">{o.buyer_city || "—"}</td>
-                  <td className="max-w-[140px] truncate px-4 py-3 text-slate-600 dark:text-slate-400">{o.buyer_address || "—"}</td>
-                  <td className="max-w-[160px] truncate px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">{products[o.product_id] || o.product_id.slice(0, 8)}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-center font-black tabular-nums text-slate-800 dark:text-slate-200">{o.quantity}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-end font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
-                    {Number(o.total_amount).toLocaleString()} {o.currency}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-slate-400 dark:text-slate-500">
+        <div className="mt-6 space-y-4">
+          {orders.map((o) => {
+            const unit = Number(o.unit_price);
+            const qtyN = Number(o.quantity) || 1;
+            const ship = Number.isFinite(unit) ? Math.round((Number(o.total_amount) - unit * qtyN) * 100) / 100 : 0;
+            const tone =
+              o.status === "COMPLETED"
+                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                : o.status === "CANCELLED"
+                  ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
+                  : o.status === "NEW"
+                    ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+                    : "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300";
+            return (
+              <article key={o.id} className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm sm:p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-black tabular-nums text-slate-600 dark:text-slate-300" dir="ltr">
+                    #{o.id.slice(0, 8)}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
                     {new Date(o.created_at).toLocaleString()}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    <span className="mb-1.5 inline-block rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                      {t(`ord.status.${o.status}`)}
-                    </span>
-                    <select
-                      value={o.status}
-                      onChange={(e) => setStatus(o.id, e.target.value)}
-                      aria-label={t("ord.status")}
-                      className="block h-9 w-full cursor-pointer rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs font-bold outline-none focus:border-emerald-500"
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s} value={s}>{t(`ord.status.${s}`)}</option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-center">
+                  </span>
+                  <span className={`rounded-full px-3 py-1 text-[11px] font-black ${tone}`}>
+                    {t(`ord.status.${o.status}`)}
+                  </span>
+                  <span className="ms-auto text-base font-black tabular-nums text-emerald-700 dark:text-emerald-400">
+                    {Number(o.total_amount).toLocaleString()} {o.currency}
+                  </span>
+                </div>
+
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
+                    <p className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">{o.buyer_name}</p>
+                    <a href={`tel:${o.buyer_phone}`} className="mt-1 block text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline" dir="ltr">
+                      {o.buyer_phone}
+                    </a>
+                    {o.buyer_email && <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400" dir="ltr">{o.buyer_email}</p>}
+                    {(o.buyer_city || o.buyer_address) && (
+                      <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                        {[o.buyer_city, o.buyer_address].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
+                    {o.buyer_note && (
+                      <p className="mt-1.5 rounded-lg bg-amber-50 dark:bg-amber-950 px-2.5 py-1.5 text-xs font-medium leading-5 text-amber-800 dark:text-amber-300">
+                        {o.buyer_note}
+                      </p>
+                    )}
+                  </div>
+                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
+                    <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-200">{products[o.product_id] || o.product_id.slice(0, 8)}</p>
+                    <p className="mt-1 text-xs tabular-nums text-slate-500 dark:text-slate-400" dir="ltr">
+                      {Number.isFinite(unit) ? unit.toLocaleString() : "—"} × {qtyN}
+                      {ship > 0 && ` + ${ship.toLocaleString()}`} {o.currency}
+                    </p>
+                    <p className="mt-1 text-sm font-black tabular-nums text-slate-900 dark:text-slate-100">
+                      {t("ord.total")}: {Number(o.total_amount).toLocaleString()} {o.currency}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-slate-800 pt-3">
+                  <select
+                    value={o.status}
+                    onChange={(e) => setStatus(o.id, e.target.value)}
+                    aria-label={t("ord.status")}
+                    className="h-10 min-w-[140px] flex-1 cursor-pointer rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-bold outline-none focus:border-emerald-500 sm:flex-none"
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>{t(`ord.status.${s}`)}</option>
+                    ))}
+                  </select>
+                  <span className="ms-auto flex gap-2">
                     {o.buyer_id ? (
                       <button
                         type="button"
                         onClick={() => messageOrder(o.id, true)}
                         aria-label={t("msg.contactSeller")}
                         title={t("msg.contactSeller")}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-sm text-emerald-700 dark:text-emerald-400 transition-colors hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-base text-emerald-700 dark:text-emerald-400 transition-colors hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950"
                       >
                         ✉
                       </button>
@@ -213,7 +234,7 @@ function OrdersContent() {
                       <a
                         href={`tel:${o.buyer_phone}`}
                         aria-label={o.buyer_phone}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-sm text-emerald-700 dark:text-emerald-400 transition-colors hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-base text-emerald-700 dark:text-emerald-400 transition-colors hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950"
                       >
                         ✆
                       </a>
@@ -222,15 +243,15 @@ function OrdersContent() {
                       type="button"
                       onClick={() => setDelId(o.id)}
                       aria-label={t("dash.delete")}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-sm text-red-600 dark:text-red-400 transition-colors hover:border-red-300 hover:bg-red-50 dark:hover:bg-red-950"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-base text-red-600 dark:text-red-400 transition-colors hover:border-red-300 hover:bg-red-50 dark:hover:bg-red-950"
                     >
                       ✕
                     </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </span>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
       <Link href="/seller" className="mt-6 inline-block text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
