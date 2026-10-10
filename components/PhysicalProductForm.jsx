@@ -8,8 +8,8 @@ import { safeImageUrl } from "@/lib/safeUrl";
 
 // Physical (material) product add/edit form. product_type is always "physical" here
 // (set by the dashboard, never by form input). Images use the public
-// seller-scoped bucket; variants are managed as a nested list and synced
-// by the dashboard save handler.
+// seller-scoped bucket. Variants were removed: the form always saves an
+// empty variant list (the dashboard clears any legacy variants on save).
 export function stockStatusOf(qty) {
   if (qty <= 0) return "outOfStock";
   if (qty <= 5) return "lowStock";
@@ -54,15 +54,6 @@ export default function PhysicalProductForm({
           ? "published"
           : "draft",
   });
-  const [variants, setVariants] = useState(
-    (initial?.variants || []).map((v) => ({
-      name: v.name || "",
-      sku: v.sku || "",
-      price: v.price_override ?? "",
-      stock: v.stock_quantity ?? 0,
-      image_url: v.image_url || "",
-    }))
-  );
   const [imgUrl, setImgUrl] = useState("");
   const [error, setError] = useState("");
 
@@ -102,11 +93,6 @@ export default function PhysicalProductForm({
     if (form.stock === "" || !Number.isInteger(stock) || stock < 0) return setError(t("phys.stockInvalid"));
     if (form.images.length === 0) return setError(t("phys.imageRequired"));
     if (form.category_id && !categories.some((c) => c.id === form.category_id)) return setError(t("prod.categoryInvalid"));
-    for (const v of variants) {
-      if (!v.name.trim()) return setError(t("prod.titleRequired"));
-      if (v.price !== "" && (Number.isNaN(Number(v.price)) || Number(v.price) < 0)) return setError(t("phys.priceInvalid"));
-      if (!Number.isInteger(Number(v.stock)) || Number(v.stock) < 0) return setError(t("phys.stockInvalid"));
-    }
     let shipFee = null;
     if (form.shipping_available && form.shipping_fee !== "") {
       shipFee = Number(form.shipping_fee);
@@ -136,14 +122,7 @@ export default function PhysicalProductForm({
       estimated_delivery_days: form.delivery_days.trim() || null,
       pickup_available: form.pickup,
       status,
-      variants: variants.map((v, i) => ({
-        name: v.name.trim(),
-        sku: v.sku.trim() || null,
-        price_override: v.price === "" ? null : Number(v.price),
-        stock_quantity: Number(v.stock) || 0,
-        image_url: v.image_url.trim() || null,
-        position: i,
-      })),
+      variants: [],
     });
   };
 
@@ -233,22 +212,6 @@ export default function PhysicalProductForm({
             {allowPublish && !forceDraft && <option value="published">{t("prod.status.published")}</option>}
           </select>
         </div>
-      </div>
-
-      <div>
-        <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">{t("phys.variants")}</span>
-        {variants.map((v, i) => (
-          <div key={i} className="mb-2 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 dark:bg-slate-800 p-2 sm:grid-cols-5">
-            <input value={v.name} onChange={(e) => { const val = e.target.value; setVariants((list) => list.map((x, j) => (j === i ? { ...x, name: val } : x))); }} placeholder={t("phys.variantName")} aria-label={t("phys.variantName")} className="h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs outline-none focus:border-emerald-500" />
-            <input value={v.sku} onChange={(e) => { const val = e.target.value; setVariants((list) => list.map((x, j) => (j === i ? { ...x, sku: val } : x))); }} placeholder={t("phys.variantSku")} aria-label={t("phys.variantSku")} dir="ltr" className="h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs outline-none focus:border-emerald-500" />
-            <input value={v.price} onChange={(e) => { const val = e.target.value.replace(/[^0-9.]/g, ""); setVariants((list) => list.map((x, j) => (j === i ? { ...x, price: val } : x))); }} placeholder={t("phys.variantPrice")} aria-label={t("phys.variantPrice")} inputMode="decimal" dir="ltr" className="h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs outline-none focus:border-emerald-500" />
-            <input value={v.stock} onChange={(e) => { const val = e.target.value.replace(/[^0-9]/g, ""); setVariants((list) => list.map((x, j) => (j === i ? { ...x, stock: val } : x))); }} placeholder={t("phys.variantStock")} aria-label={t("phys.variantStock")} inputMode="numeric" dir="ltr" className="h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs outline-none focus:border-emerald-500" />
-            <button type="button" onClick={() => setVariants((list) => list.filter((_, j) => j !== i))} aria-label={t("up.remove")} className="h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-red-600 dark:text-red-400">✕</button>
-          </div>
-        ))}
-        <button type="button" onClick={() => setVariants((list) => [...list, { name: "", sku: "", price: "", stock: 0, image_url: "" }])} className="h-10 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 px-4 text-xs font-bold text-slate-600 dark:text-slate-400 hover:border-emerald-500">
-          + {t("phys.addVariant")}
-        </button>
       </div>
 
       <div className="rounded-xl bg-slate-50 dark:bg-slate-800 p-3">

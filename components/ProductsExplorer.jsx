@@ -9,6 +9,7 @@ import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { categoryName } from "@/components/CategoriesSection";
+import { categoriesFor } from "@/lib/categories";
 
 const PAGE_SIZE = 24;
 const SORTS = ["newest", "oldest", "price_asc", "price_desc"];
@@ -224,7 +225,7 @@ function Explorer() {
               {t("disc.allCategories")}
             </button>
           </li>
-          {cats.map((c) => (
+          {(prodType ? categoriesFor(cats, prodType) : cats).map((c) => (
             <li key={c.id}>
               <button
                 type="button"

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { categoryName } from "@/components/CategoriesSection";
 import ImageUploader from "@/components/ImageUploader";
+import { PRESET_TAGS, isPresetTag, tagLabel } from "@/lib/productTags";
 
 function normalizeSlug(value) {
   return value
@@ -24,6 +25,13 @@ function isHttpsUrl(value) {
 }
 
 const CURRENCIES = ["DZD", "USD", "EUR"];
+
+// Common digital-product file formats offered as choices. Stored
+// uppercase; "__other" reveals a free-text field for anything custom.
+const FORMATS = [
+  "PDF", "ZIP", "DOC", "DOCX", "XLS", "XLSX", "PPT", "PPTX",
+  "TXT", "EPUB", "MP3", "MP4",
+];
 
 // Product add/edit form. Images are embedded via ImageUploader (public
 // bucket or external URL). No digital file upload.
@@ -52,7 +60,6 @@ export default function ProductForm({
     external_checkout_url: initial?.external_checkout_url || "",
     product_format: initial?.product_format || "",
     file_size: initial?.file_size || "",
-    tags: (initial?.tags || []).join(", "),
     category_id: initial?.category_id || "",
     status:
       initial?.status === "pending"
@@ -62,6 +69,17 @@ export default function ProductForm({
           : "draft",
   });
   const [error, setError] = useState("");
+  const [formatCustom, setFormatCustom] = useState(() => {
+    const v = initial?.product_format || "";
+    return Boolean(v && !FORMATS.includes(v.toUpperCase()));
+  });
+  const formatInList = FORMATS.includes((form.product_format || "").toUpperCase());
+  const [tags, setTags] = useState(() =>
+    Array.from(new Set((initial?.tags || []).map((s) => String(s).trim()).filter(Boolean))).slice(0, 20)
+  );
+  const toggleTag = (key) => {
+    setTags((list) => (list.includes(key) ? list.filter((x) => x !== key) : [...list, key].slice(0, 20)));
+  };
 
   const set = (key) => (e) => {
     const value = e.target.value;
@@ -105,10 +123,7 @@ export default function ProductForm({
       external_checkout_url: checkout || null,
       product_format: form.product_format.trim() || null,
       file_size: form.file_size.trim() || null,
-      tags: form.tags
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
+      tags,
       category_id: form.category_id || null,
       status,
       file: null,
@@ -205,11 +220,43 @@ export default function ProductForm({
           </label>
           <input id="pf-checkout" type="url" value={form.external_checkout_url} onChange={set("external_checkout_url")} placeholder="https://" className={inputCls} dir="ltr" />
         </div>
-        <div>
+        <div className="max-w-[200px]">
           <label htmlFor="pf-format" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("prod.format")}
           </label>
-          <input id="pf-format" value={form.product_format} onChange={set("product_format")} maxLength={60} className={inputCls} />
+          <select
+            id="pf-format"
+            value={formatInList ? form.product_format.toUpperCase() : formatCustom ? "__other" : ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "__other") {
+                setFormatCustom(true);
+                setForm((f) => (FORMATS.includes((f.product_format || "").toUpperCase()) ? { ...f, product_format: "" } : f));
+              } else {
+                setFormatCustom(false);
+                setForm((f) => ({ ...f, product_format: v }));
+              }
+            }}
+            className="h-7 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-500 focus:bg-white"
+            dir="ltr"
+          >
+            <option value="">—</option>
+            {FORMATS.map((f) => (
+              <option key={f} value={f}>{f}</option>
+            ))}
+            <option value="__other">{t("prod.formatOther")}</option>
+          </select>
+          {(formatCustom || (!formatInList && form.product_format)) && (
+            <input
+              value={formatInList ? "" : form.product_format}
+              onChange={set("product_format")}
+              maxLength={60}
+              placeholder={t("prod.formatOther")}
+              className="mt-2 h-7 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 text-xs outline-none focus:border-emerald-500 focus:bg-white"
+              dir="ltr"
+              aria-label={t("prod.formatOther")}
+            />
+          )}
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -232,10 +279,35 @@ export default function ProductForm({
         </div>
       </div>
       <div>
-        <label htmlFor="pf-tags" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+        <span id="pf-tags" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
           {t("prod.tags")}
-        </label>
-        <input id="pf-tags" value={form.tags} onChange={set("tags")} className={inputCls} dir="ltr" />
+        </span>
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="pf-tags">
+          {PRESET_TAGS.map((key) => {
+            const on = tags.includes(key);
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => toggleTag(key)}
+                aria-pressed={on}
+                className={`h-9 rounded-full border px-4 text-xs font-bold transition-colors ${on ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-emerald-500"}`}
+              >
+                {tagLabel(key, t)}
+              </button>
+            );
+          })}
+        </div>
+        {tags.filter((x) => !isPresetTag(x)).length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {tags.filter((x) => !isPresetTag(x)).map((x) => (
+              <span key={x} className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 py-1 pe-1 ps-3 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <span className="max-w-[140px] truncate" dir="auto">{x}</span>
+                <button type="button" onClick={() => toggleTag(x)} aria-label={t("up.remove")} className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-slate-700">✕</button>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
       {(error || serverError) && (
         <p role="alert" className="rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-400">

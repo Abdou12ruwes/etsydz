@@ -10,6 +10,7 @@ import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { safeImageUrl } from "@/lib/safeUrl";
+import { tagLabel } from "@/lib/productTags";
 
 // Owner-gated draft preview. Loads the product by ID and requires it to
 // belong to the authenticated user's own seller record (RLS owner SELECT
@@ -174,7 +175,7 @@ function PreviewContent({ productId }) {
           {product.tags && product.tags.length > 0 && (
             <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
               <span className="font-bold">{t("pd.tags")}: </span>
-              {product.tags.join("، ")}
+              {product.tags.map((x) => tagLabel(x, t)).join("، ")}
             </p>
           )}
           <div className="mt-6">

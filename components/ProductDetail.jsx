@@ -11,6 +11,7 @@ import FavoriteButton from "@/components/FavoriteButton";
 import FollowButton from "@/components/FollowButton";
 import ReviewSection from "@/components/ReviewSection";
 import { safeExternalUrl, safeImageUrl } from "@/lib/safeUrl";
+import { tagLabel } from "@/lib/productTags";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
@@ -627,7 +628,7 @@ function ProductDetail({ slug }) {
           {product.tags && product.tags.length > 0 && (
             <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
               <span className="font-bold">{t("pd.tags")}: </span>
-              {product.tags.join("، ")}
+              {product.tags.map((x) => tagLabel(x, t)).join("، ")}
             </p>
           )}
 

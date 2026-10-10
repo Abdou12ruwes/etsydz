@@ -12,6 +12,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { safeImageUrl } from "@/lib/safeUrl";
 import { notifyEvent } from "@/lib/notifyClient";
+import { categoriesFor } from "@/lib/categories";
 
 function Stat({ label, value }) {
   return (
@@ -638,7 +639,7 @@ function SellerContent() {
             <ProductForm
               key={editing?.id || pendingId || "new"}
               initial={editing}
-              categories={categories}
+              categories={categoriesFor(categories, "digital")}
               forceDraft={!approved}
               allowPublish={approved}
               saving={saving}
@@ -822,7 +823,7 @@ function SellerContent() {
             <PhysicalProductForm
               key={editingPhys?.id || physPendingId || "phys-new"}
               initial={editingPhys}
-              categories={categories}
+              categories={categoriesFor(categories, "physical")}
               forceDraft={!approved}
               allowPublish={approved}
               saving={saving}
