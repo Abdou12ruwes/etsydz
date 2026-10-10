@@ -118,13 +118,12 @@ export default function Hero() {
         <p className="anim-fade-up mt-3 max-w-xl text-xs leading-5 text-slate-400 sm:text-sm sm:leading-6" style={{ animationDelay: "140ms" }}>
           {t("hero.subtitle")}
         </p>
-        {/* App download button: serves the APK bundled in /public so any
-            visitor can download and install the app. */}
+        {/* App download + Telegram channel buttons. */}
+        <div className="anim-fade-up mt-4 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: "80ms" }}>
         <a
           href="/etsydz-app.apk"
           download="etsydz-app.apk"
-          className="anim-fade-up pressable mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-l from-blue-500 to-blue-700 px-8 py-3 text-sm font-black text-white shadow-2xl shadow-blue-600/40 ring-1 ring-white/30 transition-all hover:shadow-blue-500/50 hover:brightness-110"
-          style={{ animationDelay: "80ms" }}
+          className="pressable inline-flex items-center gap-2 rounded-full bg-gradient-to-l from-blue-500 to-blue-700 px-8 py-3 text-sm font-black text-white shadow-2xl shadow-blue-600/40 ring-1 ring-white/30 transition-all hover:shadow-blue-500/50 hover:brightness-110"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
             <path d="M12 3v12" />
@@ -133,6 +132,18 @@ export default function Hero() {
           </svg>
           {t("hero.sellerApp")}
         </a>
+        <a
+          href="https://t.me/+pULuqNusSio0MzI0"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pressable inline-flex items-center gap-2 rounded-full bg-[#229ED9] px-8 py-3 text-sm font-black text-white shadow-2xl shadow-sky-600/40 ring-1 ring-white/30 transition-all hover:brightness-110"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">
+            <path d="M21.9 4.6 18.8 19c-.23 1.02-.85 1.27-1.72.79l-4.76-3.51-2.3 2.21c-.26.26-.47.47-.96.47l.34-4.86 8.84-7.99c.39-.34-.08-.53-.6-.19l-10.93 6.88-4.7-1.47c-1.02-.32-1.04-1.02.21-1.51l18.38-7.09c.85-.31 1.59.2 1.32 1.87Z" />
+          </svg>
+          Telegram
+        </a>
+        </div>
 
         <form onSubmit={submitSearch} className="anim-fade-up mt-4 w-full max-w-xl" style={{ animationDelay: "220ms" }} role="search">
           <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/10 p-1.5 ps-5 shadow-xl backdrop-blur transition-colors focus-within:border-emerald-400/60">
