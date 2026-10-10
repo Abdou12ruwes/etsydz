@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { signedUpload } from "@/lib/signedUpload";
 import { validateImageFile } from "@/lib/fileValidation";
+import { WILAYAS, wilayaLabel } from "@/lib/wilayas";
 
 function normalizeSlug(value) {
   return value
@@ -50,10 +51,13 @@ function StatusCard({ store }) {
 }
 
 function SellContent() {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { user, loading: authLoading } = useAuth();
   const [store, setStore] = useState(null);
   const [checking, setChecking] = useState(true);
+  // wilaya column needs a one-line DB migration; probed here so the form
+  // works before and after (field appears once supported).
+  const [wilayaSupported, setWilayaSupported] = useState(false);
   const [form, setForm] = useState({
     storeName: "",
     slug: "",
@@ -66,6 +70,7 @@ function SellContent() {
     email: "",
     facebook: "",
     tiktok: "",
+    wilaya: "",
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -89,6 +94,16 @@ function SellContent() {
       }
       try {
         const supabase = getSupabaseClient();
+        const probe = await supabase
+          .from("sellers")
+          .select("id,wilaya")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        // Missing column (pre-migration) errors; a null-data no-store
+        // result does not. Only then is the field enabled.
+        if (!probe.error) {
+          if (!cancelled) setWilayaSupported(true);
+        }
         const { data } = await supabase
           .from("sellers")
           .select("id,store_name,slug,status")
@@ -159,6 +174,7 @@ function SellContent() {
     const email = form.email.trim();
     const facebook = form.facebook.trim();
     const tiktok = form.tiktok.trim();
+    const wilaya = form.wilaya;
 
     if (!name) return setError(t("sell.nameRequired"));
     if (name.length > 80) return setError(t("sell.nameTooLong"));
@@ -169,12 +185,12 @@ function SellContent() {
     if (!logoFile) return setError(t("sell.logoRequired"));
     if (!isHttpsUrl(website))
       return setError(t("sell.invalidUrl"));
+    if ((facebook && !isHttpsUrl(facebook)) || (tiktok && !isHttpsUrl(tiktok)))
+      return setError(t("store.urlInvalid"));
     if (storeType === "physical") {
       if (!description) return setError(t("sell.descTooLong"));
       if (!/^[+\d][\d\s-]{5,19}$/.test(phone)) return setError(t("store.phoneInvalid"));
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError(t("store.emailInvalid"));
-      if ((facebook && !isHttpsUrl(facebook)) || (tiktok && !isHttpsUrl(tiktok)))
-        return setError(t("store.urlInvalid"));
     }
 
     setBusy(true);
@@ -203,6 +219,7 @@ function SellContent() {
         facebook_url: facebook || null,
         tiktok_url: tiktok || null,
       };
+      if (wilayaSupported) base.wilaya = wilaya || null;
       let data;
       if (existing) {
         const { data: updated, error: updateError } = await supabase
@@ -392,38 +409,38 @@ function SellContent() {
                   />
                 </div>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="sell-facebook" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    {t("store.facebook")}
-                  </label>
-                  <input
-                    id="sell-facebook"
-                    type="url"
-                    value={form.facebook}
-                    onChange={set("facebook")}
-                    placeholder="https://"
-                    className={inputCls}
-                    dir="ltr"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="sell-tiktok" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    {t("store.tiktok")}
-                  </label>
-                  <input
-                    id="sell-tiktok"
-                    type="url"
-                    value={form.tiktok}
-                    onChange={set("tiktok")}
-                    placeholder="https://"
-                    className={inputCls}
-                    dir="ltr"
-                  />
-                </div>
-              </div>
             </>
           )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="sell-facebook" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                {t("store.facebook")} <span className="font-normal text-slate-400">({t("store.optional")})</span>
+              </label>
+              <input
+                id="sell-facebook"
+                type="url"
+                value={form.facebook}
+                onChange={set("facebook")}
+                placeholder="https://"
+                className={inputCls}
+                dir="ltr"
+              />
+            </div>
+            <div>
+              <label htmlFor="sell-tiktok" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                {t("store.tiktok")} <span className="font-normal text-slate-400">({t("store.optional")})</span>
+              </label>
+              <input
+                id="sell-tiktok"
+                type="url"
+                value={form.tiktok}
+                onChange={set("tiktok")}
+                placeholder="https://"
+                className={inputCls}
+                dir="ltr"
+              />
+            </div>
+          </div>
           <div>
             <label htmlFor="sell-desc" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               {t("sell.description")}
@@ -451,6 +468,21 @@ function SellContent() {
               dir="ltr"
             />
           </div>
+          {wilayaSupported && (
+          <div>
+            <label htmlFor="sell-wilaya" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {t("ord.wilaya")} <span className="font-normal text-slate-400">({t("store.optional")})</span>
+            </label>
+            <select id="sell-wilaya" value={form.wilaya} onChange={set("wilaya")} className={inputCls}>
+              <option value="">{t("ord.selectWilaya")}</option>
+              {WILAYAS.map((w) => (
+                <option key={w.code} value={w.code}>
+                  {w.code} - {wilayaLabel(w.code, lang)}
+                </option>
+              ))}
+            </select>
+          </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">

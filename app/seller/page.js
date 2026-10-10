@@ -13,6 +13,7 @@ import { getSupabaseClient } from "@/lib/supabaseClient";
 import { safeImageUrl } from "@/lib/safeUrl";
 import { notifyEvent } from "@/lib/notifyClient";
 import { categoriesFor } from "@/lib/categories";
+import { WILAYAS, wilayaLabel } from "@/lib/wilayas";
 
 function Stat({ label, value }) {
   return (
@@ -60,7 +61,10 @@ function SellerContent() {
   const [editingPhys, setEditingPhys] = useState(null);
   const [physPendingId, setPhysPendingId] = useState(null);
   const [inquiries, setInquiries] = useState(0);
-  const [settings, setSettings] = useState({ description: "", website_url: "", logo_url: "", banner_url: "", phone: "", email: "", facebook_url: "", tiktok_url: "" });
+  // wilaya column needs a one-line DB migration; the dashboard probes for
+  // it and only then shows/saves the field (works before and after).
+  const [wilayaSupported, setWilayaSupported] = useState(false);
+  const [settings, setSettings] = useState({ description: "", website_url: "", logo_url: "", banner_url: "", phone: "", email: "", facebook_url: "", tiktok_url: "", wilaya: "" });
   const [settingsMsg, setSettingsMsg] = useState("");
   const [closeReason, setCloseReason] = useState("");
   const [reopenReason, setReopenReason] = useState("");
@@ -80,11 +84,22 @@ function SellerContent() {
         if (!cancelled) setPhase("error");
         return;
       }
-      const { data: sellerRow } = await supabase
-        .from("sellers")
-        .select("id,store_name,slug,description,website_url,logo_url,banner_url,status,created_at,closed_at,close_reason,reopen_requested,store_type,phone,email,facebook_url,tiktok_url")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      const { data: sellerRow } = await (async () => {
+        const withWilaya = await supabase
+          .from("sellers")
+          .select("id,store_name,slug,description,website_url,logo_url,banner_url,status,created_at,closed_at,close_reason,reopen_requested,store_type,phone,email,facebook_url,tiktok_url,wilaya")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (!withWilaya.error && withWilaya.data) {
+          if (!cancelled) setWilayaSupported(true);
+          return withWilaya;
+        }
+        return supabase
+          .from("sellers")
+          .select("id,store_name,slug,description,website_url,logo_url,banner_url,status,created_at,closed_at,close_reason,reopen_requested,store_type,phone,email,facebook_url,tiktok_url")
+          .eq("user_id", user.id)
+          .maybeSingle();
+      })();
       if (cancelled) return;
       if (!sellerRow) {
         setSeller(null);
@@ -101,6 +116,7 @@ function SellerContent() {
         email: sellerRow.email || "",
         facebook_url: sellerRow.facebook_url || "",
         tiktok_url: sellerRow.tiktok_url || "",
+        wilaya: sellerRow.wilaya || "",
       });
       // Active products only: trash/archived live in /seller/trash.
       const [{ data: prods }, { data: cats }] = await Promise.all([
@@ -473,18 +489,20 @@ function SellerContent() {
     }
     try {
       const supabase = getSupabaseClient();
+      const patch = {
+        description: settings.description.trim() || null,
+        website_url: settings.website_url.trim() || null,
+        logo_url: settings.logo_url.trim() || null,
+        banner_url: settings.banner_url.trim() || null,
+        phone: settings.phone.trim() || null,
+        email: settings.email.trim() || null,
+        facebook_url: settings.facebook_url.trim() || null,
+        tiktok_url: settings.tiktok_url.trim() || null,
+      };
+      if (wilayaSupported) patch.wilaya = settings.wilaya || null;
       const { error } = await supabase
         .from("sellers")
-        .update({
-          description: settings.description.trim() || null,
-          website_url: settings.website_url.trim() || null,
-          logo_url: settings.logo_url.trim() || null,
-          banner_url: settings.banner_url.trim() || null,
-          phone: settings.phone.trim() || null,
-          email: settings.email.trim() || null,
-          facebook_url: settings.facebook_url.trim() || null,
-          tiktok_url: settings.tiktok_url.trim() || null,
-        })
+        .update(patch)
         .eq("id", seller.id)
         .eq("user_id", user.id);
       if (error) return setSettingsMsg(t("dash.saveFailed"));
@@ -1093,6 +1111,26 @@ function SellerContent() {
                 />
               </div>
             </div>
+          )}
+          {wilayaSupported && (
+          <div>
+            <label htmlFor="set-wilaya" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {t("ord.wilaya")} <span className="font-normal text-slate-400">({t("store.optional")})</span>
+            </label>
+            <select
+              id="set-wilaya"
+              value={settings.wilaya}
+              onChange={(e) => setSettings((s) => ({ ...s, wilaya: e.target.value }))}
+              className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+            >
+              <option value="">{t("ord.selectWilaya")}</option>
+              {WILAYAS.map((w) => (
+                <option key={w.code} value={w.code}>
+                  {w.code} - {wilayaLabel(w.code, lang)}
+                </option>
+              ))}
+            </select>
+          </div>
           )}
           {settingsMsg && (
             <p role="status" className="rounded-xl bg-emerald-50 dark:bg-emerald-950 px-4 py-2.5 text-sm font-medium text-emerald-800 dark:text-emerald-300">

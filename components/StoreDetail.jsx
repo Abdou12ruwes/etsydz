@@ -10,6 +10,7 @@ import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { loadRatings } from "@/lib/ratings";
+import { wilayaLabel } from "@/lib/wilayas";
 import { safeExternalUrl, safeImageUrl } from "@/lib/safeUrl";
 
 function Breadcrumbs({ trail }) {
@@ -36,7 +37,7 @@ function Breadcrumbs({ trail }) {
 }
 
 function StoreDetail({ slug }) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [state, setState] = useState({ status: "loading", store: null, products: [], ratings: {} });
 
   useEffect(() => {
@@ -45,11 +46,22 @@ function StoreDetail({ slug }) {
       try {
         const supabase = getSupabaseClient();
         if (!supabase) throw new Error("Supabase not configured");
-        const { data: store } = await supabase
+        // wilaya lives in the public view only after its migration; fall
+        // back to the view without it so the page never breaks.
+        const withWilaya = await supabase
           .from("public_sellers")
-          .select("id,store_name,slug,description,website_url,logo_url,banner_url,status,closed_at,store_type,facebook_url,tiktok_url")
+          .select("id,store_name,slug,description,website_url,logo_url,banner_url,status,closed_at,store_type,facebook_url,tiktok_url,wilaya")
           .eq("slug", slug)
           .maybeSingle();
+        let store = withWilaya.data;
+        if (withWilaya.error || !store) {
+          const { data } = await supabase
+            .from("public_sellers")
+            .select("id,store_name,slug,description,website_url,logo_url,banner_url,status,closed_at,store_type,facebook_url,tiktok_url")
+            .eq("slug", slug)
+            .maybeSingle();
+          store = data;
+        }
         // Only approved open stores are publicly exposed. RLS is respected;
         // anything else is treated exactly like "not found".
         if (!store || store.status !== "approved" || store.closed_at) {
@@ -152,6 +164,11 @@ function StoreDetail({ slug }) {
             <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">{store.store_name}</h1>
             <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
               <span dir="ltr">/{store.slug}</span>
+              {store.wilaya && (
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {wilayaLabel(store.wilaya, lang)}
+                </span>
+              )}
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 {products.length} {t("stores.products")}
               </span>
@@ -166,7 +183,7 @@ function StoreDetail({ slug }) {
               {store.store_type === "physical" ? t("store.physical") : t("store.digital")}
             </span>
             <span className="flex flex-wrap gap-2">
-              {store.store_type === "physical" && facebookUrl && (
+              {facebookUrl && (
                 <a
                   href={facebookUrl}
                   target="_blank"
@@ -176,7 +193,7 @@ function StoreDetail({ slug }) {
                   {t("store.facebook")}
                 </a>
               )}
-              {store.store_type === "physical" && tiktokUrl && (
+              {tiktokUrl && (
                 <a
                   href={tiktokUrl}
                   target="_blank"
