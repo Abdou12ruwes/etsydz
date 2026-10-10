@@ -108,37 +108,34 @@ export default function Hero() {
       </div>
       {/* Tentacled thief stealing random products */}
       <Octopus products={strip} />
-      <div className="relative mx-auto flex max-w-7xl flex-col items-center px-4 py-20 text-center sm:px-6 sm:py-28">
-        <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold text-emerald-300">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          {t("hero.badge")}
-        </span>
-        <h1 className="anim-fade-up max-w-3xl text-4xl font-black leading-[1.15] tracking-tight text-white sm:text-6xl sm:leading-[1.1]" style={{ animationDelay: "60ms" }}>
+      <div className="relative mx-auto flex max-w-5xl flex-col items-center px-4 py-8 text-center sm:px-6 sm:py-12">
+        <h1 className="anim-fade-up max-w-3xl text-3xl font-black leading-[1.25] tracking-tight text-white sm:text-5xl sm:leading-[1.2]" style={{ animationDelay: "60ms" }}>
           {t("hero.title")}
+          <span className="mt-1 block bg-gradient-to-l from-emerald-300 via-teal-200 to-emerald-400 bg-clip-text text-transparent">
+            {t("hero.freePlatform")}
+          </span>
         </h1>
+        <p className="anim-fade-up mt-3 max-w-xl text-xs leading-5 text-slate-400 sm:text-sm sm:leading-6" style={{ animationDelay: "140ms" }}>
+          {t("hero.subtitle")}
+        </p>
         {/* App download button: serves the APK bundled in /public so any
             visitor can download and install the app. */}
         <a
           href="/etsydz-app.apk"
           download="etsydz-app.apk"
-          className="anim-fade-up pressable mt-5 inline-flex items-center gap-2 rounded-full bg-blue-600 px-10 py-4 text-lg font-black text-white shadow-2xl shadow-blue-600/40 ring-2 ring-white/30 transition-colors hover:bg-blue-500"
+          className="anim-fade-up pressable mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-l from-blue-500 to-blue-700 px-8 py-3 text-sm font-black text-white shadow-2xl shadow-blue-600/40 ring-1 ring-white/30 transition-all hover:shadow-blue-500/50 hover:brightness-110"
           style={{ animationDelay: "80ms" }}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
-            <rect x="7" y="2" width="10" height="20" rx="2.5" />
-            <path d="M11 18.5h2" />
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M4 21h16" />
           </svg>
           {t("hero.sellerApp")}
         </a>
-        <p className="anim-fade-up mt-3 max-w-3xl text-4xl font-black leading-[1.15] tracking-tight text-emerald-300 sm:text-6xl sm:leading-[1.1]" style={{ animationDelay: "100ms" }}>
-          {t("hero.freePlatform")}
-        </p>
-        <p className="anim-fade-up mt-2 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8" style={{ animationDelay: "140ms" }}>
-          {t("hero.subtitle")}
-        </p>
 
-        <form onSubmit={submitSearch} className="anim-fade-up mt-8 w-full max-w-2xl" style={{ animationDelay: "220ms" }} role="search">
-          <div className="flex flex-col gap-2 rounded-2xl bg-white dark:bg-slate-900 p-2 shadow-xl sm:flex-row sm:items-center sm:rounded-full sm:py-2 sm:ps-5">
+        <form onSubmit={submitSearch} className="anim-fade-up mt-4 w-full max-w-xl" style={{ animationDelay: "220ms" }} role="search">
+          <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/10 p-1.5 ps-5 shadow-xl backdrop-blur transition-colors focus-within:border-emerald-400/60">
             <label htmlFor="hero-search" className="sr-only">
               {t("search.label")}
             </label>
@@ -147,50 +144,34 @@ export default function Hero() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("hero.searchPlaceholder")}
-              className="h-12 min-w-0 flex-1 bg-transparent px-3 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              className="h-10 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-400"
             />
             <button
               type="submit"
-              className="h-12 shrink-0 rounded-xl bg-emerald-600 px-7 text-sm font-bold text-white transition-colors hover:bg-emerald-700 sm:rounded-full"
+              className="h-10 shrink-0 rounded-full bg-emerald-500 px-6 text-sm font-bold text-white transition-colors hover:bg-emerald-400"
             >
               {t("nav.search")}
             </button>
           </div>
         </form>
 
-        <div className="anim-fade-up mt-6 flex flex-wrap items-center justify-center gap-2.5" style={{ animationDelay: "300ms" }} aria-label="Browse by type">
-          <Link
-            href="/products?type=digital"
-            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-sm font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
-          >
-            <span aria-hidden="true">▣</span>
-            {t("hero.digital")}
-          </Link>
-          <Link
-            href="/products?type=physical"
-            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-sm font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
-          >
-            <span aria-hidden="true">▤</span>
-            {t("hero.physical")}
-          </Link>
-        </div>
-
-        <div className="anim-fade-up mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ animationDelay: "360ms" }}>
+        <div className="anim-fade-up mt-4 flex flex-wrap items-center justify-center gap-2.5" style={{ animationDelay: "360ms" }}>
           <Link
             href="/products"
-            className="pressable rounded-full bg-white dark:bg-slate-900 px-8 py-3.5 text-sm font-bold text-slate-900 dark:text-slate-100 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="pressable rounded-full px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-white/10"
           >
-            {t("hero.ctaPrimary")}
+            {t("hero.ctaPrimary")} ←
           </Link>
+          <span aria-hidden="true" className="text-slate-600">·</span>
           <Link
             href="/sell"
-            className="pressable rounded-full border border-white/25 px-8 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/10"
+            className="pressable rounded-full px-6 py-2.5 text-sm font-bold text-emerald-300 transition-colors hover:bg-white/10 hover:text-emerald-200"
           >
             {t("hero.ctaSecondary")}
           </Link>
         </div>
 
-        <p className="mt-5 text-xs text-slate-400 dark:text-slate-500">{t("hero.note")}</p>
+        <p className="mt-3 text-[11px] text-slate-500">{t("hero.note")}</p>
       </div>
 
       {strip.length > 1 && (

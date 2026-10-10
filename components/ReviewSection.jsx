@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
-import { notifyEvent } from "@/lib/notifyClient";
 
 function Stars({ value }) {
   return (
@@ -92,32 +91,22 @@ export default function ReviewSection({ productId }) {
     setBusy(true);
     try {
       const supabase = getSupabaseClient();
-      if (own) {
-        // RLS permits updating only own pending reviews; approved rows
-        // fail the WITH CHECK, which we surface as already-submitted.
-        const { error: upErr } = await supabase
-          .from("reviews")
-          .update({ rating, comment: comment.trim() || null })
-          .eq("id", own.id)
-          .eq("user_id", user.id);
-        if (upErr) return setError(t("rev.alreadySubmitted"));
-        setNotice(t("rev.submitted"));
-        // No notification on edit: the seller was already notified at creation.
-      } else {
-        const { error: insErr } = await supabase.from("reviews").insert({
-          product_id: productId,
-          user_id: user.id,
-          rating,
-          comment: comment.trim() || null,
-          status: "pending",
-        });
-        if (insErr) {
-          if (insErr.code === "23505") return setError(t("rev.alreadySubmitted"));
-          return setError(t("rev.failed"));
-        }
-        setNotice(t("rev.submitted"));
-        notifyEvent({ type: "review", productId });
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      if (!token) return setError(t("rev.loginRequired"));
+      // Instant publish through the server API (no moderation queue).
+      const res = await fetch("/api/reviews/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ productId, rating, comment: comment.trim() }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out?.ok) {
+        if (out?.error === "already-submitted") return setError(t("rev.alreadySubmitted"));
+        if (out?.error === "bad-rating") return setError(t("rev.ratingRequired"));
+        return setError(t("rev.failed"));
       }
+      setNotice(t("rev.submitted"));
       const refreshed = await loadReviews(supabase, productId, user.id);
       setReviews(refreshed.approved);
       setOwn(refreshed.mine);
@@ -134,7 +123,6 @@ export default function ReviewSection({ productId }) {
       const supabase = getSupabaseClient();
       await supabase.from("reviews").delete().eq("id", own.id).eq("user_id", user.id);
       setOwn(null);
-      setEditing(false);
       setRating(0);
       setComment("");
       setConfirmDelete(false);
@@ -316,7 +304,6 @@ export default function ReviewSection({ productId }) {
             <p className="mt-1 text-sm">
               <Stars value={own.rating} />
               {own.comment && <span className="ms-2 text-slate-600 dark:text-slate-400">{own.comment}</span>}
-              <span className="ms-2 text-xs text-slate-400 dark:text-slate-500">({t(`prod.status.${own.status}`)})</span>
             </p>
           </div>
         )}

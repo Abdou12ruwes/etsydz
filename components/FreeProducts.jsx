@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { loadRatings } from "@/lib/ratings";
 import ProductCard from "@/components/ProductCard";
 
 // Free products (price = 0). Efficient single query: DB-side filter + limit.
 export default function FreeProducts() {
   const { t } = useLanguage();
-  const [state, setState] = useState({ status: "loading", items: [], stores: {} });
+  const [state, setState] = useState({ status: "loading", items: [], stores: {}, ratings: {} });
 
   useEffect(() => {
     let cancelled = false;
@@ -36,7 +37,11 @@ export default function FreeProducts() {
             if (s.status === "approved" && !s.closed_at) stores[s.id] = s.store_name;
           }
         }
-        if (!cancelled) setState({ status: "ready", items: (items || []).filter((p) => stores[p.seller_id]), stores });
+        if (!cancelled) {
+          const visible = (items || []).filter((p) => stores[p.seller_id]);
+          const ratings = await loadRatings(supabase, visible.map((p) => p.id));
+          if (!cancelled) setState({ status: "ready", items: visible, stores, ratings });
+        }
       } catch {
         if (!cancelled) setState({ status: "error", items: [], stores: {} });
       }
@@ -66,7 +71,7 @@ export default function FreeProducts() {
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {state.items.map((p) => (
-            <ProductCard key={p.id} product={p} storeName={state.stores[p.seller_id]} />
+            <ProductCard key={p.id} product={p} storeName={state.stores[p.seller_id]} rating={state.ratings[p.id]} />
           ))}
         </div>
       )}

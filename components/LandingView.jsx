@@ -400,6 +400,9 @@ function LandingContent({ slug }) {
           <p className="text-3xl" aria-hidden="true">✓</p>
           <p className="mt-2 text-base font-extrabold text-emerald-900">{t("ord.success")}</p>
           <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-400">{t("ord.redirecting")}</p>
+          <Link href="/track" className="mt-3 inline-block rounded-full border border-emerald-600 px-6 py-2 text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900">
+            {t("track.title")}
+          </Link>
         </div>
       ) : (
         <form onSubmit={submit} className="mt-4 flex flex-col gap-4 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6" noValidate>

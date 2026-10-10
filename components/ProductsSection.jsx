@@ -3,16 +3,17 @@
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { loadRatings } from "@/lib/ratings";
 import ProductCard from "@/components/ProductCard";
 
 export default function ProductsSection() {
   const { t } = useLanguage();
-  const [state, setState] = useState({ status: "loading", items: [], stores: {} });
+  const [state, setState] = useState({ status: "loading", items: [], stores: {}, ratings: {} });
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      setState({ status: "loading", items: [], stores: {} });
+      setState({ status: "loading", items: [], stores: {}, ratings: {} });
       try {
         const supabase = getSupabaseClient();
         if (!supabase) throw new Error("Supabase not configured");
@@ -25,7 +26,7 @@ export default function ProductsSection() {
           .is("deleted_at", null)
           .eq("is_archived", false)
           .order("created_at", { ascending: false })
-          .limit(8);
+          .limit(40);
         if (error) throw error;
 
         const sellerIds = [...new Set((products || []).map((p) => p.seller_id).filter(Boolean))];
@@ -40,10 +41,17 @@ export default function ProductsSection() {
           }
         }
         // Public marketplace shows only eligible stores; the rest stay hidden.
+        // Shuffle the pool so every visit mixes new and old products
+        // instead of always showing the 8 newest.
         const visible = (products || []).filter((p) => stores[p.seller_id]);
-        if (!cancelled) setState({ status: "ready", items: visible, stores });
+        for (let i = visible.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [visible[i], visible[j]] = [visible[j], visible[i]];
+        }
+        const ratings = await loadRatings(supabase, visible.map((p) => p.id));
+        if (!cancelled) setState({ status: "ready", items: visible.slice(0, 8), stores, ratings });
       } catch {
-        if (!cancelled) setState({ status: "error", items: [], stores: {} });
+        if (!cancelled) setState({ status: "error", items: [], stores: {}, ratings: {} });
       }
     }
     load();
@@ -90,7 +98,7 @@ export default function ProductsSection() {
         {state.status === "ready" && state.items.length > 0 && (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {state.items.map((p) => (
-              <ProductCard key={p.id} product={p} storeName={state.stores[p.seller_id]} />
+              <ProductCard key={p.id} product={p} storeName={state.stores[p.seller_id]} rating={state.ratings[p.id]} />
             ))}
           </div>
         )}

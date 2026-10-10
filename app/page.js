@@ -22,9 +22,9 @@ export default function Home() {
         <Header />
         <main className="flex-1">
           <Hero />
-          <Reveal><CategoriesSection /></Reveal>
-          <Reveal><ProductsSection /></Reveal>
           <Reveal><PhysicalProducts /></Reveal>
+          <Reveal><ProductsSection /></Reveal>
+          <Reveal><CategoriesSection /></Reveal>
           <Reveal><FreeProducts /></Reveal>
           <Reveal><StatsSection /></Reveal>
           <Reveal><HowItWorks /></Reveal>

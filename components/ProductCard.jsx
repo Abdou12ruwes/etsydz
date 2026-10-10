@@ -15,7 +15,7 @@ function formatPrice(price, currency) {
   return `${num.toLocaleString()} ${currency || ""}`.trim();
 }
 
-export default function ProductCard({ product, storeName }) {
+export default function ProductCard({ product, storeName, rating }) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const router = useRouter();
@@ -118,6 +118,13 @@ export default function ProductCard({ product, storeName }) {
             {product.title}
           </Link>
         </h3>
+        {rating && rating.count > 0 && (
+          <p className="flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-400" aria-label={`${rating.avg}/5 (${rating.count})`}>
+            <span aria-hidden="true" className="text-sm leading-none text-amber-500">★</span>
+            {rating.avg}
+            <span className="font-medium text-slate-400 dark:text-slate-500">({rating.count} {t("rev.count")})</span>
+          </p>
+        )}
         <p className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">
           {physical && product.discount_price != null ? (
             <>

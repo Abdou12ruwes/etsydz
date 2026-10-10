@@ -9,6 +9,7 @@ import FollowButton from "@/components/FollowButton";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { loadRatings } from "@/lib/ratings";
 import { safeExternalUrl, safeImageUrl } from "@/lib/safeUrl";
 
 function Breadcrumbs({ trail }) {
@@ -36,7 +37,7 @@ function Breadcrumbs({ trail }) {
 
 function StoreDetail({ slug }) {
   const { t } = useLanguage();
-  const [state, setState] = useState({ status: "loading", store: null, products: [] });
+  const [state, setState] = useState({ status: "loading", store: null, products: [], ratings: {} });
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +54,7 @@ function StoreDetail({ slug }) {
         // anything else is treated exactly like "not found".
         if (!store || store.status !== "approved" || store.closed_at) {
           await Promise.resolve();
-          if (!cancelled) setState({ status: "not-found", store: null, products: [] });
+          if (!cancelled) setState({ status: "not-found", store: null, products: [], ratings: {} });
           return;
         }
         const { data: products } = await supabase
@@ -66,10 +67,12 @@ function StoreDetail({ slug }) {
           .is("deleted_at", null)
           .eq("is_archived", false)
           .order("created_at", { ascending: false });
-        if (!cancelled)
-          setState({ status: "ready", store, products: products || [] });
+        if (!cancelled) {
+          const ratings = await loadRatings(supabase, (products || []).map((p) => p.id));
+          if (!cancelled) setState({ status: "ready", store, products: products || [], ratings });
+        }
       } catch {
-        if (!cancelled) setState({ status: "not-found", store: null, products: [] });
+        if (!cancelled) setState({ status: "not-found", store: null, products: [], ratings: {} });
       }
     })();
     return () => {
@@ -209,7 +212,7 @@ function StoreDetail({ slug }) {
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {products.map((p) => (
-              <ProductCard key={p.id} product={p} storeName={store.store_name} />
+              <ProductCard key={p.id} product={p} storeName={store.store_name} rating={state.ratings[p.id]} />
             ))}
           </div>
         )}

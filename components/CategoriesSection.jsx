@@ -32,18 +32,18 @@ export default function CategoriesSection() {
   }, []);
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6" aria-labelledby="categories-heading">
-      <div className="mb-8 text-center">
-        <h2 id="categories-heading" className="text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">
+    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6" aria-labelledby="categories-heading">
+      <div className="mb-5 text-center">
+        <h2 id="categories-heading" className="text-xl font-black text-slate-900 dark:text-slate-100 sm:text-2xl">
           {t("categories.title")}
         </h2>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 sm:text-base">{t("categories.subtitle")}</p>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">{t("categories.subtitle")}</p>
       </div>
 
       {state.status === "loading" && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6" aria-busy="true">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
+            <div key={i} className="h-20 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
           ))}
         </div>
       )}
@@ -68,7 +68,7 @@ export default function CategoriesSection() {
       {state.status === "ready" && state.items.length > 0 && (
         <>
           <CategoryGrid items={state.items} showCounts />
-          <div className="mt-8 text-center">
+          <div className="mt-5 text-center">
             <Link
               href="/categories"
               className="inline-block rounded-full border border-slate-200 dark:border-slate-700 px-6 py-2.5 text-sm font-bold text-emerald-700 dark:text-emerald-400 transition-colors hover:border-emerald-500"

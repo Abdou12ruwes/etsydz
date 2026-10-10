@@ -24,6 +24,7 @@ export default function Footer() {
           <h3 className="mb-3 text-sm font-extrabold text-slate-900 dark:text-slate-100">Etsydz</h3>
           <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
             <li><Link href="/about" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("footer.about")}</Link></li>
+            <li><Link href="/track" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("track.title")}</Link></li>
             <li><Link href="/categories" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("footer.categories")}</Link></li>
             <li><Link href="/sell" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("footer.sell")}</Link></li>
             <li><Link href="/about" className="hover:text-emerald-700 dark:hover:text-emerald-400">{t("footer.contact")}</Link></li>

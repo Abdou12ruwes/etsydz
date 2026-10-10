@@ -205,7 +205,10 @@ function BuyModal({ product, user, onClose, digital }) {
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               {t("ord.total")}: {Number(done.total_amount).toLocaleString()} {done.currency}
             </p>
-            <button type="button" onClick={onClose} className="mt-4 h-11 w-full rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700">
+            <Link href="/track" className="mt-3 inline-block text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
+              {t("track.title")}
+            </Link>
+            <button type="button" onClick={onClose} className="mt-3 h-11 w-full rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700">
               {t("dash.confirmYes") === "dash.confirmYes" ? "OK" : t("ord.success")}
             </button>
           </div>

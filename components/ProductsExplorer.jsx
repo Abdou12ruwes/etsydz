@@ -10,6 +10,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { categoryName } from "@/components/CategoriesSection";
 import { categoriesFor } from "@/lib/categories";
+import { loadRatings } from "@/lib/ratings";
 
 const PAGE_SIZE = 24;
 const SORTS = ["newest", "oldest", "price_asc", "price_desc"];
@@ -165,8 +166,9 @@ function Explorer() {
           for (const s of snames || []) stores[s.id] = s.store_name;
         }
         const visible = (items || []).filter((p) => stores[p.seller_id]);
+        const ratings = await loadRatings(supabase, visible.map((p) => p.id));
         if (!cancelled)
-          setState({ status: "ready", items: visible, stores, total: count || 0 });
+          setState({ status: "ready", items: visible, stores, ratings, total: count || 0 });
       } catch {
         if (!cancelled) setState({ status: "error", items: [], stores: {}, total: 0 });
       }
@@ -446,7 +448,7 @@ function Explorer() {
                 className="anim-fade-in grid grid-cols-2 gap-4 sm:grid-cols-3"
               >
                 {state.items.map((p) => (
-                  <ProductCard key={p.id} product={p} storeName={state.stores[p.seller_id]} />
+                  <ProductCard key={p.id} product={p} storeName={state.stores[p.seller_id]} rating={state.ratings?.[p.id]} />
                 ))}
               </div>
               {totalPages > 1 && (
