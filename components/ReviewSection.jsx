@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
@@ -47,6 +48,7 @@ async function loadReviews(supabase, productId, uid) {
 export default function ReviewSection({ productId }) {
   const { t } = useLanguage();
   const { user, loading } = useAuth();
+  const router = useRouter();
   const [reviews, setReviews] = useState([]);
   const [names, setNames] = useState({});
   const [own, setOwn] = useState(null);
@@ -104,6 +106,12 @@ export default function ReviewSection({ productId }) {
       if (!res.ok || !out?.ok) {
         if (out?.error === "already-submitted") return setError(t("rev.alreadySubmitted"));
         if (out?.error === "bad-rating") return setError(t("rev.ratingRequired"));
+        if (out?.error === "not-eligible") return setError(t("ord.notEligible"));
+        if (res.status === 401 || out?.error === "missing token" || out?.error === "invalid session") {
+          setError(t("rev.loginRequired"));
+          setTimeout(() => router.push("/login"), 1500);
+          return;
+        }
         return setError(t("rev.failed"));
       }
       setNotice(t("rev.submitted"));

@@ -53,7 +53,10 @@ export async function POST(request) {
       .update({ rating: stars, comment: text || null, status: "approved" })
       .eq("id", existing.id)
       .eq("user_id", user.id);
-    if (error) return NextResponse.json({ error: "save-failed" }, { status: 500 });
+    if (error) {
+      console.error("[reviews/submit] update failed:", error.code || null, error.message || null);
+      return NextResponse.json({ error: "save-failed" }, { status: 500 });
+    }
     id = existing.id;
   } else {
     const { data: row, error } = await admin
@@ -69,6 +72,7 @@ export async function POST(request) {
       .single();
     if (error || !row) {
       if (error?.code === "23505") return NextResponse.json({ error: "already-submitted" }, { status: 409 });
+      console.error("[reviews/submit] insert failed:", error?.code || null, error?.message || null);
       return NextResponse.json({ error: "save-failed" }, { status: 500 });
     }
     id = row.id;
