@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/lib/requestGuard";
 import { requireUser, requireSeller } from "@/lib/serverAuth";
-import { validateImageFile, validateProductFile } from "@/lib/fileValidation";
+import { validateImageFile } from "@/lib/fileValidation";
 
-const BUCKETS = ["product-images", "product-files"];
+const BUCKETS = ["product-images"];
 
 // Mint a signed upload URL after verifying the caller owns the seller folder
 // in the path: sellers/{sellerId}/... Never trust client ownership claims.
@@ -34,10 +34,7 @@ export async function POST(request) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
-  const check =
-    bucket === "product-images"
-      ? validateImageFile(fileName, fileSize, mime)
-      : validateProductFile(fileName, fileSize, mime);
+  const check = validateImageFile(fileName, fileSize, mime);
   if (!check.ok) {
     return NextResponse.json({ error: `invalid-file-${check.reason}` }, { status: 400 });
   }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readJsonBody } from "@/lib/requestGuard";
 import { requireUser, requireSeller } from "@/lib/serverAuth";
 
-const BUCKETS = ["product-images", "product-files"];
+const BUCKETS = ["product-images"];
 
 export async function POST(request) {
   const auth = await requireUser(request);

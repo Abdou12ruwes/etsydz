@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import FileUploader from "@/components/FileUploader";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
@@ -24,7 +23,6 @@ function TrashContent() {
   const [items, setItems] = useState([]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [uploads, setUploads] = useState({});
 
   const load = async (supabase, sellerId) => {
     const { data: trashed } = await supabase
@@ -89,11 +87,6 @@ function TrashContent() {
   const restore = async (p) => {
     setError("");
     setNotice("");
-    // Archived products whose file was permanently deleted need a new upload.
-    const uploaded = uploads[p.id];
-    if (p.is_archived && p.file_name && !p.file_path && !uploaded) {
-      return setError(t("trash.needFile"));
-    }
     // A closed store cannot bring back public products.
     if (seller.closed_at && (p.previous_status === "published" || (!p.previous_status && p.status === "published"))) {
       return setError(t("set.closedNote"));
@@ -117,29 +110,8 @@ function TrashContent() {
         .eq("id", p.id)
         .eq("seller_id", seller.id);
       if (error) return setError(t("dash.saveFailed"));
-      // Restoring with a replacement file starts a fresh download allowance.
-      if (uploaded) {
-        try {
-          const { data } = await supabase.auth.getSession();
-          const token = data?.session?.access_token;
-          if (token) {
-            await fetch("/api/downloads/reset", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ productId: p.id }),
-            });
-          }
-        } catch {
-          // Best-effort; restore already succeeded.
-        }
-      }
       const rows = await load(supabase, seller.id);
       setItems(rows);
-      setUploads((u) => {
-        const next = { ...u };
-        delete next[p.id];
-        return next;
-      });
       setNotice(t("trash.restored"));
     } catch {
       setError(t("dash.saveFailed"));
@@ -202,24 +174,6 @@ function TrashContent() {
               {p.is_archived && (
                 <p className="mt-2 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
                   {t("trash.archivedNote")}
-                </p>
-              )}
-              {p.is_archived && p.file_name && !p.file_path && !uploads[p.id] && (
-                <div className="mt-3">
-                  <FileUploader
-                    sellerId={seller.id}
-                    productId={p.id}
-                    existing={null}
-                    persisted={false}
-                    onChange={(meta) => {
-                      if (meta) setUploads((u) => ({ ...u, [p.id]: meta }));
-                    }}
-                  />
-                </div>
-              )}
-              {uploads[p.id] && (
-                <p className="mt-2 text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                  {uploads[p.id].name} ✓
                 </p>
               )}
               <div className="mt-3">

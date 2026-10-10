@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { categoryName } from "@/components/CategoriesSection";
 import ImageUploader from "@/components/ImageUploader";
-import FileUploader from "@/components/FileUploader";
 
 function normalizeSlug(value) {
   return value
@@ -26,10 +25,10 @@ function isHttpsUrl(value) {
 
 const CURRENCIES = ["DZD", "USD", "EUR"];
 
-// Product add/edit form. Uploads are embedded: images go to the public
-// bucket (or external URL), the digital file goes to the private bucket.
-// sellerId/productId come from the dashboard (session-derived), never input.
-// onSave receives the payload incl. file meta; file column persistence and
+// Product add/edit form. Images are embedded via ImageUploader (public
+// bucket or external URL). No digital file upload.
+// sellerId comes from the dashboard (session-derived), never input.
+// onSave receives the payload; file column persistence and
 // publish-completeness validation happen in the dashboard save handler.
 export default function ProductForm({
   initial,
@@ -41,8 +40,6 @@ export default function ProductForm({
   onSave,
   onCancel,
   sellerId,
-  productId,
-  onPersistedFileRemoved,
 }) {
   const { lang, t } = useLanguage();
   const [form, setForm] = useState({
@@ -64,12 +61,6 @@ export default function ProductForm({
           ? "published"
           : "draft",
   });
-  const [fileMeta, setFileMeta] = useState(
-    initial?.file_path
-      ? { path: initial.file_path, name: initial.file_name, size: initial.file_size_bytes }
-      : null
-  );
-  const [fileWasPersisted] = useState(Boolean(initial?.file_path));
   const [error, setError] = useState("");
 
   const set = (key) => (e) => {
@@ -120,7 +111,7 @@ export default function ProductForm({
         .filter(Boolean),
       category_id: form.category_id || null,
       status,
-      file: fileMeta,
+      file: null,
     });
   };
 
@@ -207,35 +198,18 @@ export default function ProductForm({
           dir="ltr"
         />
       </div>
-      <div>
-        <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-          {t("up.uploadFile")}
-        </span>
-        <FileUploader
-          sellerId={sellerId}
-          productId={productId}
-          existing={fileMeta}
-          persisted={fileWasPersisted}
-          onChange={(meta, info) => {
-            setFileMeta(meta);
-            if (!meta && info?.persisted && onPersistedFileRemoved) {
-              onPersistedFileRemoved();
-            }
-          }}
-        />
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="pf-checkout" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-              {t("prod.checkout")}
-            </label>
-            <input id="pf-checkout" type="url" value={form.external_checkout_url} onChange={set("external_checkout_url")} placeholder="https://" className={inputCls} dir="ltr" />
-          </div>
-          <div>
-            <label htmlFor="pf-format" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-              {t("prod.format")}
-            </label>
-            <input id="pf-format" value={form.product_format} onChange={set("product_format")} maxLength={60} className={inputCls} />
-          </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="pf-checkout" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+            {t("prod.checkout")}
+          </label>
+          <input id="pf-checkout" type="url" value={form.external_checkout_url} onChange={set("external_checkout_url")} placeholder="https://" className={inputCls} dir="ltr" />
+        </div>
+        <div>
+          <label htmlFor="pf-format" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+            {t("prod.format")}
+          </label>
+          <input id="pf-format" value={form.product_format} onChange={set("product_format")} maxLength={60} className={inputCls} />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

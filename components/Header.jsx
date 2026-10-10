@@ -207,6 +207,12 @@ export default function Header() {
             >
               {t("nav.following")}
             </Link>
+            <Link
+              href="/account"
+              className="hidden h-10 items-center text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 md:flex"
+            >
+              {t("nav.account")}
+            </Link>
             <span className="hidden max-w-[140px] truncate text-sm font-semibold text-slate-700 dark:text-slate-300 md:block" title={displayName}>
               {displayName}
             </span>
@@ -328,6 +334,13 @@ export default function Header() {
                   className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
                   {t("nav.following")}
+                </Link>
+                <Link
+                  href="/account"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  {t("nav.account")}
                 </Link>
                 <button
                   type="button"

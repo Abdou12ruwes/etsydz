@@ -229,9 +229,9 @@ function SellerContent() {
         tags: payload.tags,
         category_id: payload.category_id,
         status: payload.status,
-        file_path: payload.file?.path || null,
-        file_name: payload.file?.name || null,
-        file_size_bytes: payload.file?.size ?? null,
+        file_path: null,
+        file_name: null,
+        file_size_bytes: null,
       };
       if (editing && editing.id) {
         // seller_id pinned in WHERE: owners touch own rows only.
@@ -456,42 +456,6 @@ function SellerContent() {
     }
   };
 
-  // Best-effort reset of the download allowance for one owned product.
-  // Called only when its stored file is deleted/replaced (never on edit).
-  const resetDownloadAllowance = async (productId) => {
-    try {
-      const supabase = getSupabaseClient();
-      const { data } = await supabase.auth.getSession();
-      const token = data?.session?.access_token;
-      if (!token) return;
-      await fetch("/api/downloads/reset", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ productId }),
-      });
-    } catch {
-      // Allowance reset is best-effort; file deletion already succeeded.
-    }
-  };
-
-  const clearPersistedFile = async () => {
-    // File deleted from Storage while editing: clear columns immediately so
-    // a cancelled form cannot leave a dangling reference. The old download
-    // allowance is reset with it (server verifies ownership).
-    if (!editing?.id) return;
-    try {
-      const supabase = getSupabaseClient();
-      await supabase
-        .from("products")
-        .update({ file_path: null, file_name: null, file_size_bytes: null })
-        .eq("id", editing.id)
-        .eq("seller_id", seller.id);
-      await resetDownloadAllowance(editing.id);
-    } catch {
-      // Non-blocking; save will reconcile.
-    }
-  };
-
   const saveSettings = async (e) => {
     e.preventDefault();
     setSettingsMsg("");
@@ -687,8 +651,6 @@ function SellerContent() {
                 setServerError("");
               }}
               sellerId={seller.id}
-              productId={editing?.id || pendingId}
-              onPersistedFileRemoved={clearPersistedFile}
             />
           </div>
         )}

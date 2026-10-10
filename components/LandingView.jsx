@@ -51,7 +51,7 @@ function LandingContent({ slug }) {
   const { lang, t } = useLanguage();
   const { user } = useAuth();
   const router = useRouter();
-  const [state, setState] = useState({ status: "loading", lp: null, product: null, seller: null });
+  const [state, setState] = useState({ status: "loading", lp: null, product: null, seller: null, eligible: false });
   const [isOwner, setIsOwner] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", wilaya: "", commune: "", communeCustom: "", delivery: "home", qty: 1 });
   const [activeImg, setActiveImg] = useState(0);
@@ -97,7 +97,7 @@ function LandingContent({ slug }) {
         const { data: lp } = await supabase.from("landing_pages").select("*").eq("slug", slug).maybeSingle();
         if (!lp) {
           await Promise.resolve();
-          if (!cancelled) setState({ status: "not-found", lp: null, product: null, seller: null });
+          if (!cancelled) setState({ status: "not-found", lp: null, product: null, seller: null, eligible: false });
           return;
         }
         const { data: product } = await supabase
@@ -125,17 +125,17 @@ function LandingContent({ slug }) {
         }
         if (cancelled) return;
         if ((!lp.is_published || !eligible) && !owner) {
-          setState({ status: "not-found", lp: null, product: null, seller: null });
+          setState({ status: "not-found", lp: null, product: null, seller: null, eligible: false });
           return;
         }
         setIsOwner(owner);
-        setState({ status: "ready", lp, product, seller });
+        setState({ status: "ready", lp, product, seller, eligible });
         if (lp.is_published && eligible) {
           track(slug, "view");
           track(slug, "view_content");
         }
       } catch {
-        if (!cancelled) setState({ status: "not-found", lp: null, product: null, seller: null });
+        if (!cancelled) setState({ status: "not-found", lp: null, product: null, seller: null, eligible: false });
       }
     })();
     return () => {
@@ -160,6 +160,11 @@ function LandingContent({ slug }) {
     if (!phone) return setError(t("ord.phoneRequired"));
     if (!form.wilaya) return setError(t("ord.wilayaRequired"));
     if (!address) return setError(t("ord.communeRequired"));
+    // Owner preview of an ineligible page (draft/unpublished/deleted
+    // product, unpublished landing, closed store): the server always
+    // rejects these orders, so block early with a clear message instead
+    // of a generic failure.
+    if (!state.eligible) return setError(t("ord.notEligible"));
     setBusy(true);
     try {
       const supabase = getSupabaseClient();
@@ -189,6 +194,7 @@ function LandingContent({ slug }) {
       if (!res.ok || !out?.ok) {
         if (out?.error === "too-soon") return setError(t("ord.tooSoon"));
         if (out?.error === "rate-limited") return setError(t("msg.rateLimited"));
+        if (out?.error === "not-eligible") return setError(t("ord.notEligible"));
         return setError(t("ord.failed"));
       }
       setDone(true);
@@ -261,6 +267,11 @@ function LandingContent({ slug }) {
       {isOwner && !lp.is_published && (
         <p role="note" className="mb-4 rounded-xl bg-amber-50 dark:bg-amber-950 px-4 py-3 text-center text-sm font-bold text-amber-800 dark:text-amber-300">
           {t("land.draft")}
+        </p>
+      )}
+      {isOwner && !state.eligible && (
+        <p role="note" className="mb-4 rounded-xl bg-red-50 dark:bg-red-950 px-4 py-3 text-center text-sm font-bold text-red-700 dark:text-red-400">
+          {t("ord.notEligible")}
         </p>
       )}
 

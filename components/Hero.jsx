@@ -116,13 +116,12 @@ export default function Hero() {
         <h1 className="anim-fade-up max-w-3xl text-4xl font-black leading-[1.15] tracking-tight text-white sm:text-6xl sm:leading-[1.1]" style={{ animationDelay: "60ms" }}>
           {t("hero.title")}
         </h1>
-        {/* Seller-app download button: hidden until the final APK is
-            published (the dev artifact expired). Re-enable with the
-            production artifact URL. */}
-        {false && (
+        {/* App download button: serves the APK bundled in /public so any
+            visitor can download and install the app. */}
         <a
-          href="https://expo.dev/artifacts/eas/S-6FQb5cCHiy_IYbppJz8JOAJy26K25m4oBBV-016Io.apk"
-          className="anim-fade-up pressable mt-5 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-7 py-3 text-sm font-black text-white shadow-xl transition-colors hover:bg-emerald-500"
+          href="/etsydz-app.apk"
+          download="etsydz-app.apk"
+          className="anim-fade-up pressable mt-5 inline-flex items-center gap-2 rounded-full bg-blue-600 px-10 py-4 text-lg font-black text-white shadow-2xl shadow-blue-600/40 ring-2 ring-white/30 transition-colors hover:bg-blue-500"
           style={{ animationDelay: "80ms" }}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
@@ -131,7 +130,6 @@ export default function Hero() {
           </svg>
           {t("hero.sellerApp")}
         </a>
-        )}
         <p className="anim-fade-up mt-3 max-w-3xl text-4xl font-black leading-[1.15] tracking-tight text-emerald-300 sm:text-6xl sm:leading-[1.1]" style={{ animationDelay: "100ms" }}>
           {t("hero.freePlatform")}
         </p>
