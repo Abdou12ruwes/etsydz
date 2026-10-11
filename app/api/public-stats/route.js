@@ -24,6 +24,8 @@ export async function GET() {
       stores: Number(data.stores) || 0,
       products: Number(data.products) || 0,
     };
+    // 'downloads' appears once the extended site_stats() is deployed.
+    if (data.downloads != null) cached.downloads = Number(data.downloads) || 0;
     cachedAt = Date.now();
     return NextResponse.json(cached);
   } catch {

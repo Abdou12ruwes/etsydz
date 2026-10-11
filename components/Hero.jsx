@@ -38,6 +38,7 @@ export default function Hero() {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [strip, setStrip] = useState([]);
+  const [stats, setStats] = useState(null);
   const stars = useStars(80);
   const router = useRouter();
 
@@ -74,6 +75,37 @@ export default function Hero() {
     e.preventDefault();
     router.push(`/products?search=${encodeURIComponent(query.trim())}`);
   };
+
+  // Count every APK download click (server dedupes per visitor) and load
+  // the public counters shown under the buttons.
+  const recordDownload = () => {
+    try {
+      fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: "download", page: "/etsydz-app.apk" }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Tracking is best-effort; the download itself always proceeds.
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/public-stats");
+        const data = await res.json().catch(() => null);
+        if (!cancelled && data) setStats(data);
+      } catch {
+        // Counters stay hidden on error.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Duplicated list for a seamless infinite loop.
   const loop = strip.length > 1 ? [...strip, ...strip] : strip;
@@ -123,6 +155,7 @@ export default function Hero() {
         <a
           href="/etsydz-app.apk"
           download="etsydz-app.apk"
+          onClick={recordDownload}
           className="pressable inline-flex items-center gap-2 rounded-full bg-gradient-to-l from-blue-500 to-blue-700 px-8 py-3 text-sm font-black text-white shadow-2xl shadow-blue-600/40 ring-1 ring-white/30 transition-all hover:shadow-blue-500/50 hover:brightness-110"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
@@ -144,6 +177,32 @@ export default function Hero() {
           Telegram
         </a>
         </div>
+        {stats && (stats.downloads != null || stats.visitors != null) && (
+          <p className="anim-fade-up mt-3 flex items-center justify-center gap-3 text-xs font-semibold text-slate-400" style={{ animationDelay: "100ms" }}>
+            {stats.downloads != null && (
+              <span className="inline-flex items-center gap-1.5" dir="ltr">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-blue-400" aria-hidden="true">
+                  <path d="M12 3v12" />
+                  <path d="m7 10 5 5 5-5" />
+                  <path d="M4 21h16" />
+                </svg>
+                {Number(stats.downloads).toLocaleString()} {t("app.downloads")}
+              </span>
+            )}
+            {stats.downloads != null && stats.visitors != null && (
+              <span aria-hidden="true" className="text-slate-600">·</span>
+            )}
+            {stats.visitors != null && (
+              <span className="inline-flex items-center gap-1.5" dir="ltr">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-emerald-400" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                {Number(stats.visitors).toLocaleString()} {t("app.visitors")}
+              </span>
+            )}
+          </p>
+        )}
 
         <form onSubmit={submitSearch} className="anim-fade-up mt-4 w-full max-w-xl" style={{ animationDelay: "220ms" }} role="search">
           <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/10 p-1.5 ps-5 shadow-xl backdrop-blur transition-colors focus-within:border-emerald-400/60">
