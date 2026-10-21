@@ -37,6 +37,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# image migration manifest (machine-local, keep it safe for rollback)
+scripts/images-manifest.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

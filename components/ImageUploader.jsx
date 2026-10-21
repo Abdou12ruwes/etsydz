@@ -4,36 +4,66 @@ import { useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { signedUpload, removeObject } from "@/lib/signedUpload";
 import { validateImageFile, formatBytes } from "@/lib/fileValidation";
+import { optimizeImage } from "@/lib/imageOptimize";
 import { safeImageUrl } from "@/lib/safeUrl";
 
-// Image upload (public bucket) with progress, cancel, retry, preview,
-// replace and remove. Calls onChange(url) with the public URL.
+// Image upload (public bucket) with automatic client-side optimization
+// (WebP conversion + resize before anything is uploaded), progress, cancel,
+// retry, preview, replace and remove. Calls onChange(url) with the public URL.
 export default function ImageUploader({ sellerId, value, onChange }) {
   const { t } = useLanguage();
   const [progress, setProgress] = useState(null);
+  const [optimizing, setOptimizing] = useState(false);
   const [error, setError] = useState("");
   const [file, setFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [saved, setSaved] = useState(null); // { from, to } optimized sizes
   const abortRef = useRef(null);
   const inputRef = useRef(null);
 
   const startUpload = async (f) => {
     setError("");
+    setSaved(null);
     const check = validateImageFile(f.name, f.size, f.type);
     if (!check.ok) {
       setError(t(check.reason === "size" ? "up.tooLarge" : "up.badType"));
       return;
     }
-    const ext = f.name.toLowerCase().split(".").pop();
+    // Optimize in the browser first — the original never reaches storage
+    // when a smaller suitable version can be produced.
+    const preview = URL.createObjectURL(f);
+    setPreviewUrl(preview);
+    setFile(f);
+    setOptimizing(true);
+    let optimized;
+    try {
+      optimized = await optimizeImage(f);
+    } catch (e) {
+      setOptimizing(false);
+      URL.revokeObjectURL(preview);
+      setPreviewUrl("");
+      setFile(null);
+      setError(
+        t(e?.reason === "size" ? "up.tooLarge" : e?.reason === "type" ? "up.badType" : "up.failed")
+      );
+      return;
+    }
+    setOptimizing(false);
+    if (!optimized.skipped) {
+      setSaved({ from: optimized.originalSize, to: optimized.optimizedSize });
+    }
+    const optimizedFile = optimized.file;
+    const ext = optimizedFile.name.toLowerCase().split(".").pop();
     const path = `sellers/${sellerId}/images/${crypto.randomUUID()}.${ext}`;
     const controller = new AbortController();
     abortRef.current = controller;
-    setFile(f);
+    setFile(optimizedFile);
     setProgress(0);
     try {
       await signedUpload({
         bucket: "product-images",
         path,
-        file: f,
+        file: optimizedFile,
         signal: controller.signal,
         onProgress: setProgress,
       });
@@ -48,6 +78,9 @@ export default function ImageUploader({ sellerId, value, onChange }) {
         setError(t("up.failed"));
       }
       setProgress(null);
+    } finally {
+      URL.revokeObjectURL(preview);
+      setPreviewUrl("");
     }
   };
 
@@ -59,6 +92,7 @@ export default function ImageUploader({ sellerId, value, onChange }) {
 
   const remove = async () => {
     setError("");
+    setSaved(null);
     try {
       if (value && value.includes("/product-images/")) {
         const path = value.split("/product-images/")[1];
@@ -72,6 +106,8 @@ export default function ImageUploader({ sellerId, value, onChange }) {
     onChange("");
   };
 
+  const busy = optimizing || progress !== null;
+
   return (
     <div className="flex flex-col gap-2">
       {value ? (
@@ -84,15 +120,27 @@ export default function ImageUploader({ sellerId, value, onChange }) {
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
+          {previewUrl && (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={previewUrl} alt="" className="h-16 w-16 rounded-xl border border-slate-200 dark:border-slate-700 object-cover" />
+              {optimizing && (
+                <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-400" aria-live="polite">
+                  <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+                  {t("up.processing")}
+                </span>
+              )}
+            </>
+          )}
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            disabled={progress !== null}
+            disabled={busy}
             className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-emerald-500 disabled:opacity-60"
           >
             {t("up.uploadImage")}
           </button>
-          <input ref={inputRef} type="file" accept="image/*" onChange={pick} className="hidden" aria-label={t("up.uploadImage")} />
+          <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="hidden" aria-label={t("up.uploadImage")} />
           {progress !== null && (
             <>
               <span className="text-xs font-bold text-slate-600 dark:text-slate-400" aria-live="polite">{progress}%</span>
@@ -108,8 +156,14 @@ export default function ImageUploader({ sellerId, value, onChange }) {
           <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} />
         </div>
       )}
-      {file && progress === null && !error && (
+      {file && progress === null && !optimizing && !error && (
         <p className="text-xs text-slate-500 dark:text-slate-400">{file.name} · {formatBytes(file.size)}</p>
+      )}
+      {saved && !error && (
+        <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+          {t("up.optimized")}{" "}
+          <span dir="ltr" className="font-mono">{formatBytes(saved.from)} → {formatBytes(saved.to)}</span>
+        </p>
       )}
       {error && (
         <div className="flex items-center gap-2">

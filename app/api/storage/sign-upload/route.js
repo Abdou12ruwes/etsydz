@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/lib/requestGuard";
 import { requireUser, requireSeller } from "@/lib/serverAuth";
-import { validateImageFile } from "@/lib/fileValidation";
+import { validateImageFile, mimeMatchesExt } from "@/lib/fileValidation";
 
 const BUCKETS = ["product-images"];
 
@@ -37,6 +37,9 @@ export async function POST(request) {
   const check = validateImageFile(fileName, fileSize, mime);
   if (!check.ok) {
     return NextResponse.json({ error: `invalid-file-${check.reason}` }, { status: 400 });
+  }
+  if (!mimeMatchesExt(mime, check.ext)) {
+    return NextResponse.json({ error: "invalid-file-type" }, { status: 400 });
   }
 
   const { data, error } = await admin.storage.from(bucket).createSignedUploadUrl(path);
