@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import Turnstile from "@/components/Turnstile";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -21,6 +22,8 @@ function SignupForm() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -30,8 +33,21 @@ function SignupForm() {
     if (!email.trim() || !EMAIL_RE.test(email.trim())) return setError(t("auth.emailInvalid"));
     if (!password || password.length < 8) return setError(t("auth.passwordMin"));
     if (password !== confirm) return setError(t("auth.passwordMismatch"));
+    if (turnstileEnabled && !turnstileToken) return setError(t("auth.turnstileRequired"));
     setBusy(true);
     try {
+      if (turnstileEnabled) {
+        const verifyRes = await fetch("/api/turnstile/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: turnstileToken }),
+        });
+        const verifyData = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok || !verifyData.success) {
+          setTurnstileToken("");
+          throw new Error("turnstile");
+        }
+      }
       const supabase = getSupabaseClient();
       if (!supabase) throw new Error("Supabase not configured");
       const { data, error: signUpError } = await supabase.auth.signUp({
@@ -54,8 +70,12 @@ function SignupForm() {
       } else {
         setNotice(t("auth.checkEmail"));
       }
-    } catch {
-      setError(t("auth.networkError"));
+    } catch (err) {
+      if (err?.message === "turnstile") {
+        setError(t("auth.turnstileFailed"));
+      } else {
+        setError(t("auth.networkError"));
+      }
     } finally {
       setBusy(false);
     }
@@ -132,6 +152,13 @@ function SignupForm() {
           <p role="status" className="rounded-xl bg-emerald-50 dark:bg-emerald-950 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-300">
             {notice}
           </p>
+        )}
+        {turnstileEnabled && (
+          <Turnstile
+            onVerify={setTurnstileToken}
+            onExpire={() => setTurnstileToken("")}
+            onError={() => setTurnstileToken("")}
+          />
         )}
         <button
           type="submit"
