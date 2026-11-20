@@ -177,7 +177,7 @@ export default function Hero() {
           Telegram
         </a>
         <a
-          href="https://www.youtube.com/@GroupEasy"
+          href="https://www.youtube.com/@LearnwithAbdou"
           target="_blank"
           rel="noopener noreferrer"
           className="pressable inline-flex items-center gap-2 rounded-full bg-[#FF0000] px-8 py-3 text-sm font-black text-white shadow-2xl shadow-red-600/40 ring-1 ring-white/30 transition-all hover:brightness-110"
