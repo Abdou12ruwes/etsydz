@@ -166,7 +166,7 @@ export default function Hero() {
           {t("hero.sellerApp")}
         </a>
         <a
-          href="https://t.me/+pULuqNusSio0MzI0"
+          href="https://t.me/learnwithabdou"
           target="_blank"
           rel="noopener noreferrer"
           className="pressable inline-flex items-center gap-2 rounded-full bg-[#229ED9] px-8 py-3 text-sm font-black text-white shadow-2xl shadow-sky-600/40 ring-1 ring-white/30 transition-all hover:brightness-110"

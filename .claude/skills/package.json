@@ -1,0 +1,21 @@
+{
+  "name": "etsydz-skills",
+  "version": "1.0.0",
+  "description": "Custom skills for EtsyDZ project",
+  "type": "module",
+  "main": "digital-product-trend-researcher.js",
+  "scripts": {
+    "trends": "node digital-product-trend-researcher.js",
+    "trends:quick": "node digital-product-trend-researcher.js --quick",
+    "trends:help": "node digital-product-trend-researcher.js --help"
+  },
+  "keywords": [
+    "skills",
+    "digital-products",
+    "trends",
+    "research",
+    "arabic"
+  ],
+  "author": "User",
+  "license": "MIT"
+}
