@@ -113,6 +113,9 @@ function LandingContent({ slug }) {
         const eligible =
           product &&
           seller &&
+          // F-3: the product must actually belong to the landing's store —
+          // otherwise a landing could impersonate another seller's product.
+          product.seller_id === lp.seller_id &&
           product.status === "published" &&
           !product.deleted_at &&
           !product.is_archived &&
