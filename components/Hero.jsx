@@ -76,21 +76,7 @@ export default function Hero() {
     router.push(`/products?search=${encodeURIComponent(query.trim())}`);
   };
 
-  // Count every APK download click (server dedupes per visitor) and load
-  // the public counters shown under the buttons.
-  const recordDownload = () => {
-    try {
-      fetch("/api/track", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ event: "download", page: "/etsydz-app.apk" }),
-        keepalive: true,
-      }).catch(() => {});
-    } catch {
-      // Tracking is best-effort; the download itself always proceeds.
-    }
-  };
-
+  // Load the public visitor counter shown under the buttons.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -150,21 +136,8 @@ export default function Hero() {
         <p className="anim-fade-up mt-3 max-w-xl text-xs leading-5 text-slate-400 sm:text-sm sm:leading-6" style={{ animationDelay: "140ms" }}>
           {t("hero.subtitle")}
         </p>
-        {/* App download + Telegram channel buttons. */}
+        {/* Telegram channel + YouTube buttons. */}
         <div className="anim-fade-up mt-4 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: "80ms" }}>
-        <a
-          href="/etsydz-app.apk"
-          download="etsydz-app.apk"
-          onClick={recordDownload}
-          className="pressable inline-flex items-center gap-2 rounded-full bg-gradient-to-l from-blue-500 to-blue-700 px-8 py-3 text-sm font-black text-white shadow-2xl shadow-blue-600/40 ring-1 ring-white/30 transition-all hover:shadow-blue-500/50 hover:brightness-110"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
-            <path d="M12 3v12" />
-            <path d="m7 10 5 5 5-5" />
-            <path d="M4 21h16" />
-          </svg>
-          {t("hero.sellerApp")}
-        </a>
         <a
           href="https://t.me/learnwithabdou"
           target="_blank"
@@ -188,21 +161,8 @@ export default function Hero() {
           YouTube
         </a>
         </div>
-        {stats && (stats.downloads != null || stats.visitors != null) && (
+        {stats && stats.visitors != null && (
           <p className="anim-fade-up mt-3 flex items-center justify-center gap-3 text-xs font-semibold text-slate-400" style={{ animationDelay: "100ms" }}>
-            {stats.downloads != null && (
-              <span className="inline-flex items-center gap-1.5" dir="ltr">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-blue-400" aria-hidden="true">
-                  <path d="M12 3v12" />
-                  <path d="m7 10 5 5 5-5" />
-                  <path d="M4 21h16" />
-                </svg>
-                {Number(stats.downloads).toLocaleString()} {t("app.downloads")}
-              </span>
-            )}
-            {stats.downloads != null && stats.visitors != null && (
-              <span aria-hidden="true" className="text-slate-600">·</span>
-            )}
             {stats.visitors != null && (
               <span className="inline-flex items-center gap-1.5" dir="ltr">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-emerald-400" aria-hidden="true">
