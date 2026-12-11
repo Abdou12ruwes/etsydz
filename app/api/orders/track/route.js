@@ -74,7 +74,10 @@ export async function POST(request) {
     .order("created_at", { ascending: false })
     .limit(20);
   if (isEmail) {
-    q = q.ilike("buyer_email", raw);
+    // Escape LIKE wildcards: ilike must match the address LITERALLY, or a
+    // caller could probe other people's orders with % / _ patterns.
+    const escaped = raw.replace(/[\\%_]/g, (m) => `\\${m}`);
+    q = q.ilike("buyer_email", escaped);
   } else {
     // Exact match plus a spaceless variant (the order form allows spaces).
     const noSpace = raw.replace(/\s+/g, "");

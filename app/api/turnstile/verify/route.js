@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/lib/requestGuard";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 
 export async function POST(request) {
-  let body = {};
-  try {
-    body = await request.json();
-  } catch {
-    body = {};
+  // L-11: bounded body reader (64KB cap) — never buffers unbounded input.
+  const parsedBody = await readJsonBody(request);
+  if (parsedBody.status === "too-large") {
+    return NextResponse.json({ error: "too-large" }, { status: 413 });
   }
+  const body = parsedBody.status === "ok" ? parsedBody.value : {};
   const token = body?.token;
   const ip =
     request.headers.get("cf-connecting-ip") ||

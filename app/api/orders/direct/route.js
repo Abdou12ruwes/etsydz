@@ -9,6 +9,49 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // landing orders).
 const DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
 const DAY_MAX = 1;
+const SPAM_WINDOW_MS = 60 * 60 * 1000;
+
+// Layered spam mitigation (same caps as landing orders): volume is capped
+// per product (rows, not identifiers — phone rotation cannot bypass it)
+// and per source IP. No IP is persisted (in-memory log only).
+const PRODUCT_GUEST_MAX = 20; // guest (buyer_id null) orders per product/hour
+const PRODUCT_USER_MAX = 100; // authenticated orders per product/hour
+const IP_WINDOW_MS = 10 * 60 * 1000;
+const IP_MAX = 20; // order attempts per source IP per 10 minutes
+const ipHits = new Map(); // ip -> array of epoch ms (best-effort, per instance)
+
+// Server-observed source identifier: RIGHTMOST X-Forwarded-For entry (the
+// one appended by the closest edge proxy), so a client-supplied fake entry
+// can never override the real one. "" when unknown — other layers still
+// apply in that case.
+function sourceIp(request) {
+  try {
+    const xff = request.headers.get("x-forwarded-for") || "";
+    const parts = xff.split(",").map((p) => p.trim()).filter(Boolean);
+    if (parts.length > 0) {
+      const ip = parts[parts.length - 1].slice(0, 64);
+      if (/^[0-9a-fA-F.:]+$/.test(ip)) return ip;
+      return "";
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+function ipAllowed(ip) {
+  if (!ip) return true; // unknown source: other layers still apply
+  const now = Date.now();
+  const arr = (ipHits.get(ip) || []).filter((t) => now - t < IP_WINDOW_MS);
+  if (arr.length >= IP_MAX) return false;
+  arr.push(now);
+  if (ipHits.size > 5000) {
+    const oldest = [...ipHits.entries()].sort((a, b) => a[1][0] - b[1][0])[0];
+    ipHits.delete(oldest[0]);
+  }
+  ipHits.set(ip, arr);
+  return true;
+}
 
 // Direct cash-on-delivery order from the product page (no landing page
 // required). Price, seller and product are ALWAYS re-derived server-side;
@@ -106,6 +149,22 @@ export async function POST(request) {
     .gte("created_at", since);
   if ((recent || 0) >= DAY_MAX) {
     return NextResponse.json({ error: "too-soon" }, { status: 429 });
+  }
+
+  // Per-product volume cap (unbypassable by rotating phones/emails: it
+  // counts rows, not identifiers) + per-source IP throttle.
+  const hourSince = new Date(Date.now() - SPAM_WINDOW_MS).toISOString();
+  const { count: productRecent } = await admin
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("product_id", product.id)
+    .gte("created_at", hourSince);
+  const productCap = buyerId ? PRODUCT_USER_MAX : PRODUCT_GUEST_MAX;
+  if ((productRecent || 0) >= productCap) {
+    return NextResponse.json({ error: "rate-limited" }, { status: 429 });
+  }
+  if (!ipAllowed(sourceIp(request))) {
+    return NextResponse.json({ error: "rate-limited" }, { status: 429 });
   }
 
   const { data: order, error } = await admin
