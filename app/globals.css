@@ -162,22 +162,6 @@ select option {
   animation-play-state: paused;
 }
 
-/* Octopus tentacles: gentle side-to-side wave from the base. */
-@keyframes etsydz-tentacle {
-  0%, 100% {
-    transform: rotate(-7deg);
-  }
-  50% {
-    transform: rotate(9deg);
-  }
-}
-
-.anim-tentacle {
-  animation: etsydz-tentacle 3.2s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: 50% 0%;
-}
-
 /* Twinkling stars. */
 @keyframes etsydz-twinkle {
   0%, 100% {
@@ -286,7 +270,6 @@ select {
   .anim-marquee,
   .anim-twinkle,
   .anim-meteor,
-  .anim-tentacle,
   .anim-pop-in,
   .anim-drop-in,
   [role="status"],

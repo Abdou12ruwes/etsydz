@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { safeImageUrl } from "@/lib/safeUrl";
-import Octopus from "@/components/Octopus";
 
 function useStars(count) {
   const [stars, setStars] = useState([]);
@@ -124,8 +123,6 @@ export default function Hero() {
         <span className="anim-meteor absolute left-[62%] top-0" style={{ animationDelay: "5.5s", animationDuration: "7s" }} />
         <span className="anim-meteor absolute left-[82%] top-0" style={{ animationDelay: "9.5s", animationDuration: "8s" }} />
       </div>
-      {/* Tentacled thief stealing random products */}
-      <Octopus products={strip} />
       <div className="relative mx-auto flex max-w-5xl flex-col items-center px-4 py-8 text-center sm:px-6 sm:py-12">
         <h1 className="anim-fade-up max-w-3xl text-3xl font-black leading-[1.25] tracking-tight text-white sm:text-5xl sm:leading-[1.2]" style={{ animationDelay: "60ms" }}>
           {t("hero.title")}
