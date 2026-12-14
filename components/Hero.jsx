@@ -100,12 +100,6 @@ export default function Hero() {
               {i < titleWords.length - 1 ? `${word}\u00A0` : word}
             </span>
           ))}
-          <span
-            className="anim-fade-up mt-1 block bg-gradient-to-l from-emerald-300 via-teal-200 to-emerald-400 bg-clip-text text-transparent"
-            style={{ animationDelay: `${60 + titleWords.length * 55 + 80}ms` }}
-          >
-            {t("hero.freePlatform")}
-          </span>
         </h1>
         {/* Telegram channel + YouTube buttons. */}
         <div className="anim-fade-up mt-4 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: "80ms" }}>
