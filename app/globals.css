@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
+  --background: #faf7f0;
   --foreground: #171717;
   --card: #ffffff;
   --card-foreground: #171717;
@@ -21,7 +21,7 @@
 }
 
 .dark {
-  --background: #0b1220;
+  --background: #111827;
   --foreground: #e2e8f0;
   --card: #111a2e;
   --card-foreground: #e2e8f0;
@@ -41,15 +41,23 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-cairo), var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), "Segoe UI", Tahoma, Arial, sans-serif;
+  font-family: var(--font-cairo), var(--font-geist-sans), "Segoe UI", Tahoma, Arial, sans-serif;
   overflow-x: clip;
+}
+
+/* Arabic copy is set in Cairo Bold (700) site-wide. Written outside any
+   @layer so it wins over Tailwind's font-weight utilities; French/English
+   (html[lang] switched by LanguageProvider) keep their normal weights. */
+[lang="ar"] body,
+[lang="ar"] body * {
+  font-weight: 700;
 }
 
 ::selection {
@@ -156,6 +164,24 @@ select option {
 
 .anim-marquee {
   animation: etsydz-marquee 45s linear infinite;
+}
+
+/* Hero headline: each word rises into place with a stagger. */
+@keyframes etsydz-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.anim-word-in {
+  animation: etsydz-word-in 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 .marquee:hover .anim-marquee {
@@ -298,6 +324,7 @@ select {
   .anim-marquee,
   .anim-twinkle,
   .anim-meteor,
+  .anim-word-in,
   .anim-ad-gradient,
   .anim-ad-sheen,
   .anim-pop-in,

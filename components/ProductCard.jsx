@@ -110,7 +110,7 @@ export default function ProductCard({ product, storeName, rating }) {
       </Link>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <p className="line-clamp-1 text-xs font-medium text-slate-500 dark:text-slate-400">
           {storeName || t("card.unknownStore")}
         </p>
         <h3 className="line-clamp-2 min-h-12 text-sm font-bold leading-6 tracking-tight text-slate-900 dark:text-slate-100">
@@ -118,13 +118,17 @@ export default function ProductCard({ product, storeName, rating }) {
             {product.title}
           </Link>
         </h3>
-        {rating && rating.count > 0 && (
-          <p className="flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-400" aria-label={`${rating.avg}/5 (${rating.count})`}>
-            <span aria-hidden="true" className="text-sm leading-none text-amber-500">★</span>
-            {rating.avg}
-            <span className="font-medium text-slate-400 dark:text-slate-500">({rating.count} {t("rev.count")})</span>
-          </p>
-        )}
+        {/* Height is reserved even without reviews so the price sits at the
+            same offset on every card in a row. */}
+        <div className="min-h-4">
+          {rating && rating.count > 0 && (
+            <p className="flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-400" aria-label={`${rating.avg}/5 (${rating.count})`}>
+              <span aria-hidden="true" className="text-sm leading-none text-amber-500">★</span>
+              {rating.avg}
+              <span className="font-medium text-slate-400 dark:text-slate-500">({rating.count} {t("rev.count")})</span>
+            </p>
+          )}
+        </div>
         <p className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">
           {physical && product.discount_price != null ? (
             <>
@@ -145,7 +149,7 @@ export default function ProductCard({ product, storeName, rating }) {
               type="button"
               onClick={contact}
               disabled={contactBusy}
-              className="pressable flex h-10 flex-1 items-center justify-center rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+              className="pressable flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
             >
               {t("phys.contactSeller")}
             </button>
@@ -154,21 +158,21 @@ export default function ProductCard({ product, storeName, rating }) {
               href={checkoutUrl}
               target="_blank"
               rel="noopener noreferrer sponsored"
-              className="pressable flex h-10 flex-1 items-center justify-center rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
+              className="pressable flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
             >
               {t("card.buyNow")}
             </a>
           ) : (
             <span
               aria-disabled="true"
-              className="flex h-10 flex-1 cursor-not-allowed items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 px-3 text-sm font-bold text-slate-400 dark:text-slate-500"
+              className="flex h-10 flex-1 cursor-not-allowed items-center justify-center whitespace-nowrap rounded-xl bg-slate-100 px-2 text-[11px] font-bold text-slate-400 dark:bg-slate-800 dark:text-slate-500"
             >
               {t("card.noExternal")}
             </span>
           )}
           <Link
             href={`/products/${product.slug}`}
-            className="pressable flex h-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-3 text-sm font-semibold text-slate-700 dark:text-slate-300 transition-colors hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400"
+            className="pressable flex h-10 items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 px-3 text-sm font-semibold text-slate-700 dark:text-slate-300 transition-colors hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400"
           >
             {t("card.view")}
           </Link>

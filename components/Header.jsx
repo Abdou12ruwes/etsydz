@@ -102,7 +102,7 @@ export default function Header() {
   ];
 
   return (
-    <header className={`sticky top-0 z-50 border-b border-slate-200 dark:border-slate-700 bg-white/95 backdrop-blur dark:bg-slate-900/95 transition-shadow ${scrolled ? "shadow-md shadow-slate-950/5" : ""}`}>
+    <header className={`sticky top-0 z-50 border-b border-slate-200 dark:border-slate-700 bg-background/95 backdrop-blur transition-shadow ${scrolled ? "shadow-md shadow-slate-950/5" : ""}`}>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2" aria-label="Etsydz">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-lg font-black text-white">
@@ -231,7 +231,7 @@ export default function Header() {
       </div>
 
       {menuOpen && (
-        <div className="anim-drop-in border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 md:hidden">
+        <div className="anim-drop-in border-t border-slate-200 dark:border-slate-700 bg-background px-4 py-3 md:hidden">
           <form onSubmit={submitSearch} className="mb-3 flex gap-2" role="search">
             <label htmlFor="mobile-search" className="sr-only">
               {t("search.label")}

@@ -95,6 +95,9 @@ export default function Hero() {
   // Duplicated list for a seamless infinite loop.
   const loop = strip.length > 1 ? [...strip, ...strip] : strip;
 
+  // Headline words, revealed one after another (see .anim-word-in).
+  const titleWords = t("hero.title").split(" ").filter(Boolean);
+
   return (
     <section className="relative overflow-hidden bg-slate-950">
       <div
@@ -124,9 +127,22 @@ export default function Hero() {
         <span className="anim-meteor absolute left-[82%] top-0" style={{ animationDelay: "9.5s", animationDuration: "8s" }} />
       </div>
       <div className="relative mx-auto flex max-w-5xl flex-col items-center px-4 py-8 text-center sm:px-6 sm:py-12">
-        <h1 className="anim-fade-up max-w-3xl text-3xl font-black leading-[1.25] tracking-tight text-white sm:text-5xl sm:leading-[1.2]" style={{ animationDelay: "60ms" }}>
-          {t("hero.title")}
-          <span className="mt-1 block bg-gradient-to-l from-emerald-300 via-teal-200 to-emerald-400 bg-clip-text text-transparent">
+        <h1 className="max-w-3xl text-3xl font-black leading-[1.25] tracking-tight text-white sm:text-5xl sm:leading-[1.2]">
+          {/* Word-by-word reveal: Arabic letters must stay joined, so the
+              split is on spaces only (never per character). */}
+          {titleWords.map((word, i) => (
+            <span
+              key={`${word}-${i}`}
+              className="anim-word-in inline-block"
+              style={{ animationDelay: `${60 + i * 55}ms` }}
+            >
+              {i < titleWords.length - 1 ? `${word}\u00A0` : word}
+            </span>
+          ))}
+          <span
+            className="anim-fade-up mt-1 block bg-gradient-to-l from-emerald-300 via-teal-200 to-emerald-400 bg-clip-text text-transparent"
+            style={{ animationDelay: `${60 + titleWords.length * 55 + 80}ms` }}
+          >
             {t("hero.freePlatform")}
           </span>
         </h1>

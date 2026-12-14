@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Cairo } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import SiteTracker from "@/components/SiteTracker";
@@ -19,6 +19,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Arabic UI font (variable, 200–1000). Rendered at Bold 700 site-wide.
+const cairo = Cairo({
+  variable: "--font-cairo",
+  subsets: ["arabic", "latin"],
+});
+
 export const metadata = {
   title: "Etsydz | اكتشف أفضل المنتجات الرقمية",
   description: "Etsydz — سوق اكتشاف المنتجات الرقمية: دورات، كتب إلكترونية، قوالب وأدوات رقمية.",
@@ -30,7 +36,7 @@ export default function RootLayout({ children }) {
       lang="ar"
       dir="rtl"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${cairo.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Script id="etsydz-theme-init" strategy="beforeInteractive">

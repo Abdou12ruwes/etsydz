@@ -231,7 +231,7 @@ function MessagesGate() {
     );
   }
   return (
-    <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
+    <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <InboxContent />
       <Footer />

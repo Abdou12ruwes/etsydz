@@ -582,7 +582,7 @@ export default function LandingPage({ slug }) {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
+        <div className="flex min-h-screen flex-col bg-background">
           <LandingContent slug={slug} />
         </div>
       </AuthProvider>

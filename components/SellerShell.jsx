@@ -157,7 +157,7 @@ export default function SellerShell({ children }) {
 // e.g. /messages which is shared between buyers and sellers).
 export function SellerFrame({ children }) {
   return (
-    <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
+    <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-6 lg:flex-row">

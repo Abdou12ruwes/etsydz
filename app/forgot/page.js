@@ -101,7 +101,7 @@ export default function ForgotPage() {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-white dark:bg-slate-900">
+        <div className="flex min-h-screen flex-col bg-background">
           <Header />
           <ForgotForm />
           <Footer />

@@ -61,7 +61,7 @@ export default function ProductsSection() {
   }, []);
 
   return (
-    <section className="border-y border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" aria-labelledby="products-heading">
+    <section className="border-y border-slate-200 dark:border-slate-700 bg-[#f5f0e6] dark:bg-slate-800" aria-labelledby="products-heading">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
         <div className="mb-8 text-center">
           <h2 id="products-heading" className="text-2xl font-black text-slate-900 dark:text-slate-100 sm:text-3xl">

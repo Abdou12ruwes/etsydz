@@ -8,7 +8,7 @@ export default function Footer() {
   const { lang, setLang, t } = useLanguage();
 
   return (
-    <footer className="border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+    <footer className="border-t border-slate-200 dark:border-slate-700 bg-background">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
           <div className="flex items-center gap-2">
