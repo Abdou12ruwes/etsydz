@@ -7,38 +7,11 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { safeImageUrl } from "@/lib/safeUrl";
 
-function useStars(count) {
-  const [stars, setStars] = useState([]);
-  useEffect(() => {
-    let cancelled = false;
-    // Deferred past mount so server/client markup stays identical.
-    Promise.resolve().then(() => {
-      if (cancelled) return;
-      setStars(
-        Array.from({ length: count }, (_, i) => ({
-          id: i,
-          left: Math.random() * 100,
-          top: Math.random() * 70,
-          size: Math.random() < 0.8 ? 2 : 3,
-          delay: Math.random() * 4,
-          duration: 2.5 + Math.random() * 3.5,
-          bright: Math.random() < 0.25,
-        }))
-      );
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [count]);
-  return stars;
-}
-
 export default function Hero() {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [strip, setStrip] = useState([]);
   const [stats, setStats] = useState(null);
-  const stars = useStars(80);
   const router = useRouter();
 
   // Real published products for the bottom marquee strip. Best-effort:
@@ -100,32 +73,20 @@ export default function Hero() {
 
   return (
     <section className="relative overflow-hidden bg-slate-950">
+      {/* Scene image: physical-market Alges on the left, digital products on
+          the right. Dark scrim keeps the white copy readable on both halves. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/hero-bg.jpg"
+        alt=""
+        aria-hidden="true"
+        fetchPriority="high"
+        className="absolute inset-0 h-full w-full object-cover object-center"
+      />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_80%_10%,rgba(16,185,129,0.25),transparent),radial-gradient(50%_70%_at_10%_90%,rgba(245,158,11,0.18),transparent)]"
+        className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/55 to-slate-950/85"
       />
-      {/* Twinkling starfield */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        {stars.map((s) => (
-          <span
-            key={s.id}
-            className={`anim-twinkle absolute rounded-full ${s.bright ? "bg-emerald-200" : "bg-white"}`}
-            style={{
-              left: `${s.left}%`,
-              top: `${s.top}%`,
-              width: s.size,
-              height: s.size,
-              animationDelay: `${s.delay}s`,
-              animationDuration: `${s.duration}s`,
-              opacity: 0.3,
-            }}
-          />
-        ))}
-        {/* Shooting stars */}
-        <span className="anim-meteor absolute left-[12%] top-0" style={{ animationDelay: "1.5s" }} />
-        <span className="anim-meteor absolute left-[62%] top-0" style={{ animationDelay: "5.5s", animationDuration: "7s" }} />
-        <span className="anim-meteor absolute left-[82%] top-0" style={{ animationDelay: "9.5s", animationDuration: "8s" }} />
-      </div>
       <div className="relative mx-auto flex max-w-5xl flex-col items-center px-4 py-8 text-center sm:px-6 sm:py-12">
         <h1 className="max-w-3xl text-3xl font-black leading-[1.25] tracking-tight text-white sm:text-5xl sm:leading-[1.2]">
           {/* Word-by-word reveal: Arabic letters must stay joined, so the

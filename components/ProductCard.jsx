@@ -59,7 +59,7 @@ export default function ProductCard({ product, storeName, rating }) {
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ring-1 ring-slate-950/5 transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:ring-white/10">
       <Link
         href={`/products/${product.slug}`}
-        className="relative block aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800"
+        className="relative block aspect-[6/5] overflow-hidden bg-slate-100 dark:bg-slate-800"
         aria-label={product.title}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -109,11 +109,11 @@ export default function ProductCard({ product, storeName, rating }) {
         )}
       </Link>
 
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="line-clamp-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        <p className="line-clamp-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
           {storeName || t("card.unknownStore")}
         </p>
-        <h3 className="line-clamp-2 min-h-12 text-sm font-bold leading-6 tracking-tight text-slate-900 dark:text-slate-100">
+        <h3 className="line-clamp-2 min-h-10 text-[13px] font-bold leading-5 tracking-tight text-slate-900 dark:text-slate-100">
           <Link href={`/products/${product.slug}`} className="hover:text-emerald-700 dark:hover:text-emerald-400">
             {product.title}
           </Link>
@@ -122,34 +122,34 @@ export default function ProductCard({ product, storeName, rating }) {
             same offset on every card in a row. */}
         <div className="min-h-4">
           {rating && rating.count > 0 && (
-            <p className="flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-400" aria-label={`${rating.avg}/5 (${rating.count})`}>
-              <span aria-hidden="true" className="text-sm leading-none text-amber-500">★</span>
+            <p className="flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-400" aria-label={`${rating.avg}/5 (${rating.count})`}>
+              <span aria-hidden="true" className="text-xs leading-none text-amber-500">★</span>
               {rating.avg}
               <span className="font-medium text-slate-400 dark:text-slate-500">({rating.count} {t("rev.count")})</span>
             </p>
           )}
         </div>
-        <p className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">
+        <p className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
           {physical && product.discount_price != null ? (
             <>
-              {formatPrice(product.discount_price, product.currency)}{" "}
-              <s className="text-xs font-medium text-slate-400 dark:text-slate-500">{formatPrice(product.price, product.currency)}</s>
+              {formatPrice(product.discount_price, product.currency)}
+              <s className="text-[11px] font-medium text-slate-400 dark:text-slate-500">{formatPrice(product.price, product.currency)}</s>
             </>
           ) : (
             formatPrice(product.price, product.currency)
           )}
         </p>
         {physical && qty > 0 && qty <= 5 ? (
-          <p className="text-[11px] font-bold text-amber-600">{t("phys.lowStock")} · {qty}</p>
+          <p className="text-[10px] font-bold text-amber-600">{t("phys.lowStock")} · {qty}</p>
         ) : null}
 
-        <div className="mt-auto flex gap-2 pt-2">
+        <div className="mt-auto flex gap-1.5 pt-1.5">
           {physical ? (
             <button
               type="button"
               onClick={contact}
               disabled={contactBusy}
-              className="pressable flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+              className="pressable flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-emerald-600 px-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
             >
               {t("phys.contactSeller")}
             </button>
@@ -158,21 +158,21 @@ export default function ProductCard({ product, storeName, rating }) {
               href={checkoutUrl}
               target="_blank"
               rel="noopener noreferrer sponsored"
-              className="pressable flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
+              className="pressable flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-emerald-600 px-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
             >
               {t("card.buyNow")}
             </a>
           ) : (
             <span
               aria-disabled="true"
-              className="flex h-10 flex-1 cursor-not-allowed items-center justify-center whitespace-nowrap rounded-xl bg-slate-100 px-2 text-[11px] font-bold text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+              className="flex h-9 flex-1 cursor-not-allowed items-center justify-center whitespace-nowrap rounded-lg bg-slate-100 px-1.5 text-[10px] font-bold text-slate-400 dark:bg-slate-800 dark:text-slate-500"
             >
               {t("card.noExternal")}
             </span>
           )}
           <Link
             href={`/products/${product.slug}`}
-            className="pressable flex h-10 items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 px-3 text-sm font-semibold text-slate-700 dark:text-slate-300 transition-colors hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400"
+            className="pressable flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 px-2 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-emerald-400"
           >
             {t("card.view")}
           </Link>
