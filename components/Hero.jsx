@@ -133,9 +133,6 @@ export default function Hero() {
             {t("hero.freePlatform")}
           </span>
         </h1>
-        <p className="anim-fade-up mt-3 max-w-xl text-xs leading-5 text-slate-400 sm:text-sm sm:leading-6" style={{ animationDelay: "140ms" }}>
-          {t("hero.subtitle")}
-        </p>
         {/* Telegram channel + YouTube buttons. */}
         <div className="anim-fade-up mt-4 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: "80ms" }}>
         <a
