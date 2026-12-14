@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/StoreDetail";
 import { categoryName } from "@/components/CategoriesSection";
 import FavoriteButton from "@/components/FavoriteButton";
 import FollowButton from "@/components/FollowButton";
+import ShareButton from "@/components/ShareButton";
 import ReviewSection from "@/components/ReviewSection";
 import { safeExternalUrl, safeImageUrl } from "@/lib/safeUrl";
 import { tagLabel } from "@/lib/productTags";
@@ -559,6 +560,7 @@ function ProductDetail({ slug }) {
             <FavoriteButton productId={product.id} />
             <ContactSeller productSlug={product.slug} sellerId={product.seller_id} />
             {physical && <FollowButton sellerId={product.seller_id} />}
+            <ShareButton title={product.title} text={`${product.title} — ${Number(product.price).toLocaleString()} ${product.currency}`} />
           </div>
 
           <dl className="mt-5 flex flex-wrap gap-2 text-xs">
