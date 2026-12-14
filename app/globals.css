@@ -162,13 +162,13 @@ select option {
   animation-play-state: paused;
 }
 
-/* Sponsored ad banner: drifting gradient + gloss sweep. */
+/* Sponsored ad banner: drifting accent gradient + gloss sweep. */
 @keyframes etsydz-ad-gradient {
   0%, 100% {
-    background-position: 0% 50%;
+    background-position: 50% 0%;
   }
   50% {
-    background-position: 100% 50%;
+    background-position: 50% 100%;
   }
 }
 

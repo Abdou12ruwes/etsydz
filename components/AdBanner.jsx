@@ -9,7 +9,7 @@ const AD_URL = "https://abdou-portfolio-beta.vercel.app/";
 
 // Rotating creatives. Drop image files into public/ads/ using these exact
 // names (ad-1, ad-2, ...). Files that are missing or fail to load are
-// skipped automatically, so the banner degrades to its gradient design.
+// skipped automatically, so the banner degrades to its plain design.
 const AD_IMAGES = ["/ads/ad-1.png", "/ads/ad-2.png"];
 const ROTATE_MS = 4500;
 
@@ -80,76 +80,68 @@ export default function AdBanner() {
         href={href}
         target="_blank"
         rel="noopener noreferrer sponsored"
-        className="group relative block overflow-hidden rounded-2xl ring-1 ring-emerald-400/40 shadow-lg shadow-emerald-950/20 transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+        className="group relative flex items-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200 bg-white px-3 py-3 shadow-lg shadow-slate-950/5 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-950/10 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-800 sm:gap-4 sm:px-4 sm:py-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
       >
-        {/* Slowly drifting gradient backdrop (also the fallback). */}
+        {/* Animated accent strip along the inline-start edge. */}
         <span
           aria-hidden="true"
-          className="anim-ad-gradient absolute inset-0 bg-[linear-gradient(90deg,#0f766e,#059669,#0891b2,#059669,#0f766e)]"
+          className="anim-ad-gradient absolute inset-y-0 start-0 w-1.5 bg-[linear-gradient(180deg,#10b981,#14b8a6,#06b6d4,#14b8a6,#10b981)]"
         />
-        {/* Readability scrim over the backdrop. */}
-        <span aria-hidden="true" className="absolute inset-0 bg-slate-950/25" />
-        {/* Gloss sweep across the rectangle. */}
+        {/* Soft gloss sweep. */}
         <span
           aria-hidden="true"
-          className="anim-ad-sheen absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          className="anim-ad-sheen absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-transparent via-emerald-100/70 to-transparent dark:via-emerald-950/60"
         />
-        {/* Soft floating dots. */}
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40">
-          <span className="anim-twinkle absolute left-[8%] top-1/2 h-1.5 w-1.5 rounded-full bg-white" />
-          <span className="anim-twinkle absolute left-[46%] top-1/4 h-1 w-1 rounded-full bg-emerald-100" style={{ animationDelay: "1.2s" }} />
-          <span className="anim-twinkle absolute left-[30%] bottom-1/4 h-1.5 w-1.5 rounded-full bg-white" style={{ animationDelay: "2.1s" }} />
-        </span>
 
-        <span className="relative flex items-center gap-3 px-4 py-4 sm:gap-5 sm:px-6 sm:py-5">
-          <span className="min-w-0 flex-1">
-            <span className="flex items-start gap-3">
-              <span className="mt-0.5 shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-black tracking-wide text-white ring-1 ring-white/40">
-                {t("ad.badge")}
+        {/* Rotating creative: square thumbnail, images crossfade inside it. */}
+        {showPanel && (
+          <span className="relative ms-1.5 h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700 sm:h-16 sm:w-16">
+            {slides.map((src) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={src}
+                src={src}
+                alt=""
+                aria-hidden="true"
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-in-out ${
+                  src === slides[current] ? "opacity-100" : "opacity-0"
+                }`}
+              />
+            ))}
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-slate-950/50 to-transparent" />
+            {slides.length > 1 && (
+              <span aria-hidden="true" className="absolute inset-x-0 bottom-1 flex justify-center gap-0.5">
+                {slides.map((src) => (
+                  <span
+                    key={src}
+                    className={`h-1 rounded-full bg-white shadow-sm transition-all duration-300 ${
+                      src === slides[current] ? "w-2.5" : "w-1 bg-white/60"
+                    }`}
+                  />
+                ))}
               </span>
-              <span className="min-w-0">
-                <span className="block text-base font-black leading-snug text-white [text-shadow:0_1px_3px_rgba(2,6,23,0.55)] sm:text-lg">
-                  {t("ad.title")}
-                </span>
-                <span className="mt-1 block text-xs leading-5 text-emerald-50/95 [text-shadow:0_1px_2px_rgba(2,6,23,0.55)] sm:text-sm">
-                  {t("ad.text")}
-                </span>
-              </span>
+            )}
+          </span>
+        )}
+
+        {/* Badge + copy. */}
+        <span className="relative min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-900">
+              {t("ad.badge")}
             </span>
-            <span className="pressable mt-3 inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-black text-emerald-800 transition-colors group-hover:bg-emerald-50">
-              {t("ad.cta")} <span aria-hidden="true">↗</span>
+            <span className="truncate text-sm font-black text-slate-900 dark:text-slate-100 sm:text-base">
+              {t("ad.title")}
             </span>
           </span>
+          <span className="mt-0.5 hidden truncate text-xs text-slate-500 dark:text-slate-400 sm:block">
+            {t("ad.text")}
+          </span>
+        </span>
 
-          {/* Rotating creative: one square panel, images crossfade inside it. */}
-          {showPanel && (
-            <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-950/60 ring-1 ring-white/30 sm:h-36 sm:w-36 lg:h-44 lg:w-44">
-              {slides.map((src) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={src}
-                  src={src}
-                  alt=""
-                  aria-hidden="true"
-                  className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-700 ease-in-out ${
-                    src === slides[current] ? "opacity-100" : "opacity-0"
-                  }`}
-                />
-              ))}
-              {slides.length > 1 && (
-                <span aria-hidden="true" className="absolute inset-x-0 bottom-1.5 flex justify-center gap-1">
-                  {slides.map((src) => (
-                    <span
-                      key={src}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${
-                        src === slides[current] ? "w-4 bg-white" : "w-1.5 bg-white/50"
-                      }`}
-                    />
-                  ))}
-                </span>
-              )}
-            </span>
-          )}
+        {/* CTA */}
+        <span className="pressable relative inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-black text-white transition-colors group-hover:bg-emerald-700 sm:px-5 sm:py-2.5 sm:text-sm">
+          {t("ad.cta")} <span aria-hidden="true">↗</span>
         </span>
       </a>
     </section>
