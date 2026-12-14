@@ -162,6 +162,34 @@ select option {
   animation-play-state: paused;
 }
 
+/* Sponsored ad banner: drifting gradient + gloss sweep. */
+@keyframes etsydz-ad-gradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.anim-ad-gradient {
+  background-size: 200% 200%;
+  animation: etsydz-ad-gradient 7s ease-in-out infinite;
+}
+
+@keyframes etsydz-ad-sheen {
+  0% {
+    transform: translateX(-160%) skewX(-18deg);
+  }
+  55%, 100% {
+    transform: translateX(560%) skewX(-18deg);
+  }
+}
+
+.anim-ad-sheen {
+  animation: etsydz-ad-sheen 5s ease-in-out infinite;
+}
+
 /* Twinkling stars. */
 @keyframes etsydz-twinkle {
   0%, 100% {
@@ -270,6 +298,8 @@ select {
   .anim-marquee,
   .anim-twinkle,
   .anim-meteor,
+  .anim-ad-gradient,
+  .anim-ad-sheen,
   .anim-pop-in,
   .anim-drop-in,
   [role="status"],

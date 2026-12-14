@@ -2,6 +2,7 @@
 
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
+import AdBanner from "@/components/AdBanner";
 import CategoriesSection from "@/components/CategoriesSection";
 import ProductsSection from "@/components/ProductsSection";
 import PhysicalProducts from "@/components/PhysicalProducts";
@@ -22,6 +23,7 @@ export default function Home() {
         <Header />
         <main className="flex-1">
           <Hero />
+          <Reveal><AdBanner /></Reveal>
           <Reveal><PhysicalProducts /></Reveal>
           <Reveal><ProductsSection /></Reveal>
           <Reveal><CategoriesSection /></Reveal>
