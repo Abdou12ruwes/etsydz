@@ -133,24 +133,11 @@ export default function Header() {
           })}
         </nav>
 
-        <form onSubmit={submitSearch} className="ms-auto hidden min-w-0 flex-1 max-w-xs items-center lg:flex" role="search">
-          <label htmlFor="header-search" className="sr-only">
-            {t("search.label")}
-          </label>
-          <input
-            id="header-search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("hero.searchPlaceholder")}
-            className="h-10 w-full rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500 focus:bg-white"
-          />
-        </form>
-
         <select
           value={lang}
           onChange={(e) => setLang(e.target.value)}
           aria-label="Language"
-          className="h-10 cursor-pointer rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-sm font-medium text-slate-700 dark:text-slate-300 outline-none focus:border-emerald-500"
+          className="ms-auto h-10 cursor-pointer rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-sm font-medium text-slate-700 dark:text-slate-300 outline-none focus:border-emerald-500"
         >
           {LOCALES.map((l) => (
             <option key={l.code} value={l.code}>
