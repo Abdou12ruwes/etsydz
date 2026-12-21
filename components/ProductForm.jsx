@@ -5,6 +5,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { categoryName } from "@/components/CategoriesSection";
 import ImageUploader from "@/components/ImageUploader";
 import { PRESET_TAGS, isPresetTag, tagLabel } from "@/lib/productTags";
+import { normalizeHttpsUrl } from "@/lib/safeUrl";
 
 function normalizeSlug(value) {
   return value
@@ -13,15 +14,6 @@ function normalizeSlug(value) {
     .replace(/[^a-z0-9-]/g, "")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
-}
-
-function isHttpsUrl(value) {
-  if (!value) return true;
-  try {
-    return new URL(value).protocol === "https:";
-  } catch {
-    return false;
-  }
 }
 
 const CURRENCIES = ["DZD", "USD", "EUR"];
@@ -95,13 +87,14 @@ export default function ProductForm({
     const title = form.title.trim();
     const slug = form.slug.trim();
     const price = Number(form.price);
-    const checkout = form.external_checkout_url.trim();
+    // Accepts "pay.example.com/…" — https:// is added automatically.
+    const checkout = normalizeHttpsUrl(form.external_checkout_url);
     if (!title) return setError(t("prod.titleRequired"));
     if (!slug) return setError(t("prod.slugRequired"));
     if (!/^[a-z0-9-]+$/.test(slug)) return setError(t("prod.slugInvalid"));
     if (form.price === "" || Number.isNaN(price) || price < 0)
       return setError(t("prod.priceInvalid"));
-    if (!isHttpsUrl(checkout)) return setError(t("prod.checkoutInvalid"));
+    if (checkout === null) return setError(t("prod.checkoutInvalid"));
     if (
       form.category_id &&
       !categories.some((c) => c.id === form.category_id)
@@ -218,7 +211,7 @@ export default function ProductForm({
           <label htmlFor="pf-checkout" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             {t("prod.checkout")}
           </label>
-          <input id="pf-checkout" type="url" value={form.external_checkout_url} onChange={set("external_checkout_url")} placeholder="https://" className={inputCls} dir="ltr" />
+          <input id="pf-checkout" type="url" value={form.external_checkout_url} onChange={set("external_checkout_url")} placeholder="example.com/pay/…" className={inputCls} dir="ltr" />
         </div>
         <div className="max-w-[200px]">
           <label htmlFor="pf-format" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">

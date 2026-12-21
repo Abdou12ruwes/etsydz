@@ -10,7 +10,7 @@ import { categoryName } from "@/components/CategoriesSection";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
-import { safeImageUrl } from "@/lib/safeUrl";
+import { safeImageUrl, normalizeHttpsUrl } from "@/lib/safeUrl";
 import { notifyEvent } from "@/lib/notifyClient";
 import { categoriesFor } from "@/lib/categories";
 import { WILAYAS, wilayaLabel } from "@/lib/wilayas";
@@ -480,24 +480,25 @@ function SellerContent() {
     if (settings.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.email.trim())) {
       return setSettingsMsg(t("store.emailInvalid"));
     }
-    if (
-      (settings.facebook_url.trim() && !settings.facebook_url.trim().startsWith("https://")) ||
-      (settings.tiktok_url.trim() && !settings.tiktok_url.trim().startsWith("https://")) ||
-      (settings.website_url.trim() && !settings.website_url.trim().startsWith("https://"))
-    ) {
+    // Link fields accept input without a scheme ("facebook.com/…");
+    // https:// is added automatically, null means unparseable.
+    const website = normalizeHttpsUrl(settings.website_url);
+    const facebook = normalizeHttpsUrl(settings.facebook_url);
+    const tiktok = normalizeHttpsUrl(settings.tiktok_url);
+    if (website === null || facebook === null || tiktok === null) {
       return setSettingsMsg(t("store.urlInvalid"));
     }
     try {
       const supabase = getSupabaseClient();
       const patch = {
         description: settings.description.trim() || null,
-        website_url: settings.website_url.trim() || null,
+        website_url: website || null,
         logo_url: settings.logo_url.trim() || null,
         banner_url: settings.banner_url.trim() || null,
         phone: settings.phone.trim() || null,
         email: settings.email.trim() || null,
-        facebook_url: settings.facebook_url.trim() || null,
-        tiktok_url: settings.tiktok_url.trim() || null,
+        facebook_url: facebook || null,
+        tiktok_url: tiktok || null,
       };
       if (wilayaSupported) patch.wilaya = settings.wilaya || null;
       const { error } = await supabase
@@ -990,7 +991,7 @@ function SellerContent() {
         <h2 id="store-settings" className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
           {t("dash.settings")}
         </h2>
-        <form onSubmit={saveSettings} className="mt-4 flex flex-col gap-4">
+        <form onSubmit={saveSettings} className="mt-4 flex flex-col gap-4" noValidate>
           <div>
             <label htmlFor="set-desc" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               {t("sell.description")}
@@ -1013,7 +1014,7 @@ function SellerContent() {
               type="url"
               value={settings.website_url}
               onChange={(e) => setSettings((s) => ({ ...s, website_url: e.target.value }))}
-              placeholder="https://"
+              placeholder="example.com"
               className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-sm outline-none focus:border-emerald-500 focus:bg-white"
               dir="ltr"
             />
@@ -1091,7 +1092,7 @@ function SellerContent() {
                   type="url"
                   value={settings.facebook_url}
                   onChange={(e) => setSettings((s) => ({ ...s, facebook_url: e.target.value }))}
-                  placeholder="https://"
+                  placeholder="facebook.com/…"
                   className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-sm outline-none focus:border-emerald-500 focus:bg-white"
                   dir="ltr"
                 />
@@ -1103,9 +1104,9 @@ function SellerContent() {
                 <input
                   id="set-tiktok"
                   type="url"
-                  value={settings.tiktok}
+                  value={settings.tiktok_url}
                   onChange={(e) => setSettings((s) => ({ ...s, tiktok_url: e.target.value }))}
-                  placeholder="https://"
+                  placeholder="tiktok.com/@…"
                   className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-sm outline-none focus:border-emerald-500 focus:bg-white"
                   dir="ltr"
                 />

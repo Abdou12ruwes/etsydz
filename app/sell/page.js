@@ -8,6 +8,7 @@ import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { signedUpload } from "@/lib/signedUpload";
+import { normalizeHttpsUrl } from "@/lib/safeUrl";
 import { validateImageFile } from "@/lib/fileValidation";
 import { WILAYAS, wilayaLabel } from "@/lib/wilayas";
 
@@ -18,15 +19,6 @@ function normalizeSlug(value) {
     .replace(/[^a-z0-9-]/g, "")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
-}
-
-function isHttpsUrl(value) {
-  if (!value) return true;
-  try {
-    return new URL(value).protocol === "https:";
-  } catch {
-    return false;
-  }
 }
 
 function StatusCard({ store }) {
@@ -55,6 +47,9 @@ function SellContent() {
   const { user, loading: authLoading } = useAuth();
   const [store, setStore] = useState(null);
   const [checking, setChecking] = useState(true);
+  // A creator account is profile+messages only — never a store. Probed
+  // alongside the store so /sell can swap the form for a blocked notice.
+  const [isCreator, setIsCreator] = useState(false);
   // wilaya column needs a one-line DB migration; probed here so the form
   // works before and after (field appears once supported).
   const [wilayaSupported, setWilayaSupported] = useState(false);
@@ -110,6 +105,12 @@ function SellContent() {
           .eq("user_id", user.id)
           .maybeSingle();
         if (!cancelled && data) setStore(data);
+        const { data: creatorRow } = await supabase
+          .from("creators")
+          .select("id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (!cancelled) setIsCreator(Boolean(creatorRow));
       } catch {
         // Error state surfaces on submit; keep form usable.
       } finally {
@@ -168,12 +169,14 @@ function SellContent() {
     const name = form.storeName.trim();
     const slug = form.slug.trim();
     const description = form.description.trim();
-    const website = form.website.trim();
+    // Link fields accept input without a scheme ("facebook.com/…");
+    // https:// is added automatically, null means unparseable.
+    const website = normalizeHttpsUrl(form.website);
     const storeType = form.storeType;
     const phone = form.phone.trim();
     const email = form.email.trim();
-    const facebook = form.facebook.trim();
-    const tiktok = form.tiktok.trim();
+    const facebook = normalizeHttpsUrl(form.facebook);
+    const tiktok = normalizeHttpsUrl(form.tiktok);
     const wilaya = form.wilaya;
 
     if (!name) return setError(t("sell.nameRequired"));
@@ -183,9 +186,9 @@ function SellContent() {
     if (storeType !== "digital" && storeType !== "physical") return setError(t("store.typeRequired"));
     if (description.length > 500) return setError(t("sell.descTooLong"));
     if (!logoFile) return setError(t("sell.logoRequired"));
-    if (!isHttpsUrl(website))
+    if (website === null)
       return setError(t("sell.invalidUrl"));
-    if ((facebook && !isHttpsUrl(facebook)) || (tiktok && !isHttpsUrl(tiktok)))
+    if (facebook === null || tiktok === null)
       return setError(t("store.urlInvalid"));
     if (storeType === "physical") {
       if (!description) return setError(t("sell.descTooLong"));
@@ -313,6 +316,31 @@ function SellContent() {
             </Link>
           </div>
         </div>
+      ) : isCreator ? (
+        // Creator accounts can't sell: profile editing and messages only.
+        <div className="mx-auto mt-8 max-w-md rounded-2xl border border-violet-200 bg-violet-50 p-6 text-center shadow-sm dark:border-violet-900 dark:bg-violet-950">
+          <p className="text-4xl" aria-hidden="true">🚫</p>
+          <h2 className="mt-3 text-lg font-black text-violet-900 dark:text-violet-100">
+            {t("sell.creatorBlocked")}
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-violet-700 dark:text-violet-300">
+            {t("sell.creatorBlockedHint")}
+          </p>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/creator"
+              className="flex h-11 flex-1 items-center justify-center rounded-xl bg-violet-600 text-sm font-bold text-white hover:bg-violet-700"
+            >
+              {t("nav.myProfile")}
+            </Link>
+            <Link
+              href="/messages"
+              className="flex h-11 flex-1 items-center justify-center rounded-xl border border-violet-600 text-sm font-bold text-violet-700 hover:bg-violet-100 dark:text-violet-300 dark:hover:bg-violet-900"
+            >
+              {t("nav.messages")}
+            </Link>
+          </div>
+        </div>
       ) : store ? (
         <div className="mt-8">
           {success && (
@@ -421,7 +449,7 @@ function SellContent() {
                 type="url"
                 value={form.facebook}
                 onChange={set("facebook")}
-                placeholder="https://"
+                placeholder="facebook.com/…"
                 className={inputCls}
                 dir="ltr"
               />
@@ -435,7 +463,7 @@ function SellContent() {
                 type="url"
                 value={form.tiktok}
                 onChange={set("tiktok")}
-                placeholder="https://"
+                placeholder="tiktok.com/@…"
                 className={inputCls}
                 dir="ltr"
               />
@@ -463,7 +491,7 @@ function SellContent() {
               type="url"
               value={form.website}
               onChange={set("website")}
-              placeholder="https://"
+              placeholder="example.com"
               className={inputCls}
               dir="ltr"
             />
