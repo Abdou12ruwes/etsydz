@@ -216,6 +216,40 @@ select option {
   animation: etsydz-ad-sheen 5s ease-in-out infinite;
 }
 
+/* Hexagon ad cluster: each cell drifts up and down on a staggered beat. */
+@keyframes etsydz-hex-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.anim-hex-float {
+  animation: etsydz-hex-float 3.6s ease-in-out infinite;
+}
+
+/* Gloss sweeping across a hexagon panel; the parent's clip-path crops it. */
+@keyframes etsydz-hex-sheen {
+  0%, 55% {
+    transform: translateX(-150%) skewX(-18deg);
+  }
+  85%, 100% {
+    transform: translateX(250%) skewX(-18deg);
+  }
+}
+
+.anim-hex-sheen::after {
+  content: "";
+  position: absolute;
+  inset: -20% 0;
+  background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, 0.5) 50%, transparent 75%);
+  transform: translateX(-150%) skewX(-18deg);
+  animation: etsydz-hex-sheen 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
 .anim-fade-in {
   animation: etsydz-fade-in 0.3s ease both;
 }
@@ -281,11 +315,17 @@ select {
   .anim-word-in,
   .anim-ad-gradient,
   .anim-ad-sheen,
+  .anim-hex-float,
   .anim-pop-in,
   .anim-drop-in,
   [role="status"],
   [role="alert"] {
     animation: none;
+  }
+
+  .anim-hex-sheen::after {
+    animation: none;
+    display: none;
   }
 
   .reveal {

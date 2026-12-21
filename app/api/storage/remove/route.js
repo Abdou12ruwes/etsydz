@@ -22,13 +22,20 @@ export async function POST(request) {
   if (!BUCKETS.includes(bucket) || typeof path !== "string") {
     return NextResponse.json({ error: "bad-request" }, { status: 400 });
   }
-  if (path.includes("..") || !path.startsWith("sellers/")) {
+  if (path.includes("..") || !(path.startsWith("sellers/") || path.startsWith("creators/"))) {
     return NextResponse.json({ error: "bad-path" }, { status: 403 });
   }
-  const sellerId = path.split("/")[1];
-  const seller = await requireSeller(admin, user.id);
-  if (!seller || seller.id !== sellerId) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (path.startsWith("creators/")) {
+    // Creator uploads: the folder must be the caller's own uid.
+    if (path.split("/")[1] !== user.id) {
+      return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    }
+  } else {
+    const sellerId = path.split("/")[1];
+    const seller = await requireSeller(admin, user.id);
+    if (!seller || seller.id !== sellerId) {
+      return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    }
   }
   const { error } = await admin.storage.from(bucket).remove([path]);
   if (error) return NextResponse.json({ error: "remove-failed" }, { status: 500 });

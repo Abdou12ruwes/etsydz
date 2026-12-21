@@ -10,6 +10,7 @@ import FreeProducts from "@/components/FreeProducts";
 import StatsSection from "@/components/StatsSection";
 import Reveal from "@/components/Reveal";
 import HowItWorks from "@/components/HowItWorks";
+import ServicesAd from "@/components/ServicesAd";
 import SellerCta from "@/components/SellerCta";
 import Footer from "@/components/Footer";
 import { LanguageProvider } from "@/components/LanguageProvider";
@@ -30,6 +31,7 @@ export default function Home() {
           <Reveal><FreeProducts /></Reveal>
           <Reveal><StatsSection /></Reveal>
           <Reveal><HowItWorks /></Reveal>
+          <Reveal><ServicesAd /></Reveal>
           <Reveal><SellerCta /></Reveal>
         </main>
         <Footer />
