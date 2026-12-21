@@ -10,8 +10,11 @@ import { safeImageUrl } from "@/lib/safeUrl";
 // Image upload (public bucket) with automatic client-side optimization
 // (WebP conversion + resize before anything is uploaded), progress, cancel,
 // retry, preview, replace and remove. Calls onChange(url) with the public URL.
-export default function ImageUploader({ sellerId, value, onChange }) {
+// basePath picks the storage folder: sellers/{sellerId} by default, or
+// creators/{userId} for creator profiles.
+export default function ImageUploader({ sellerId, basePath, value, onChange }) {
   const { t } = useLanguage();
+  const folder = basePath || `sellers/${sellerId}`;
   const [progress, setProgress] = useState(null);
   const [optimizing, setOptimizing] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +57,7 @@ export default function ImageUploader({ sellerId, value, onChange }) {
     }
     const optimizedFile = optimized.file;
     const ext = optimizedFile.name.toLowerCase().split(".").pop();
-    const path = `sellers/${sellerId}/images/${crypto.randomUUID()}.${ext}`;
+    const path = `${folder}/images/${crypto.randomUUID()}.${ext}`;
     const controller = new AbortController();
     abortRef.current = controller;
     setFile(optimizedFile);
@@ -96,7 +99,7 @@ export default function ImageUploader({ sellerId, value, onChange }) {
     try {
       if (value && value.includes("/product-images/")) {
         const path = value.split("/product-images/")[1];
-        if (path?.startsWith(`sellers/${sellerId}/`)) {
+        if (path?.startsWith(`${folder}/`)) {
           await removeObject({ bucket: "product-images", path });
         }
       }

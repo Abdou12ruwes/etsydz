@@ -56,6 +56,9 @@ export default function Header() {
   // target until the dashboard phase; no dashboard is created here.
   const [hasStore, setHasStore] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  // Creator accounts never sell: their only homes are /creator and /messages,
+  // so the sell CTA is dropped for them (RLS lets owners read their own row).
+  const [isCreator, setIsCreator] = useState(false);
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -64,6 +67,7 @@ export default function Header() {
         if (!cancelled) {
           setHasStore(false);
           setIsAdmin(false);
+          setIsCreator(false);
         }
         return;
       }
@@ -76,6 +80,12 @@ export default function Header() {
           .eq("user_id", user.id)
           .maybeSingle();
         if (!cancelled) setHasStore(Boolean(data));
+        const { data: creatorRow } = await supabase
+          .from("creators")
+          .select("id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (!cancelled) setIsCreator(Boolean(creatorRow));
         // Admin badge comes from the profiles table on every auth change.
         // Hiding the link is UX only; /admin re-verifies the role itself.
         const { data: profile } = await supabase
@@ -148,11 +158,20 @@ export default function Header() {
 
         <ThemeToggle />
 
+        {!isCreator && (
+          <Link
+            href={hasStore ? "/seller" : "/sell"}
+            className="hidden h-10 items-center rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 sm:flex"
+          >
+            {sellLabel}
+          </Link>
+        )}
+
         <Link
-          href={hasStore ? "/seller" : "/sell"}
-          className="hidden h-10 items-center rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 sm:flex"
+          href="/creator"
+          className="hidden h-10 items-center rounded-full bg-violet-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-violet-700 sm:flex"
         >
-          {sellLabel}
+          {isCreator ? t("nav.myProfile") : t("nav.devAccount")}
         </Link>
 
         {!loading && isAdmin && (
@@ -269,12 +288,21 @@ export default function Header() {
                 </Link>
               );
             })}
+            {!isCreator && (
+              <Link
+                href={hasStore ? "/seller" : "/sell"}
+                onClick={() => setMenuOpen(false)}
+                className="mt-1 rounded-lg bg-emerald-600 px-3 py-2.5 text-center text-sm font-semibold text-white"
+              >
+                {sellLabel}
+              </Link>
+            )}
             <Link
-              href={hasStore ? "/seller" : "/sell"}
+              href="/creator"
               onClick={() => setMenuOpen(false)}
-              className="mt-1 rounded-lg bg-emerald-600 px-3 py-2.5 text-center text-sm font-semibold text-white"
+              className="rounded-lg bg-violet-600 px-3 py-2.5 text-center text-sm font-semibold text-white"
             >
-              {sellLabel}
+              {isCreator ? t("nav.myProfile") : t("nav.devAccount")}
             </Link>
             {!loading && isAdmin && (
               <Link

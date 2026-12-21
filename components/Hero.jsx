@@ -10,12 +10,11 @@ import { safeImageUrl } from "@/lib/safeUrl";
 export default function Hero() {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
-  const [strip, setStrip] = useState([]);
+  const [boosted, setBoosted] = useState([]);
   const [stats, setStats] = useState(null);
   const router = useRouter();
 
-  // Real published products for the bottom marquee strip. Best-effort:
-  // the hero works fully without them.
+  // Recently saved creator profiles ride the bottom strip as promoted ads.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -23,17 +22,13 @@ export default function Hero() {
         const supabase = getSupabaseClient();
         if (!supabase) return;
         const { data } = await supabase
-          .from("products")
-          .select("id,title,slug,price,currency,image_url")
-          .eq("status", "published")
-          .is("deleted_at", null)
-          .eq("is_archived", false)
-          .not("image_url", "is", null)
-          .order("created_at", { ascending: false })
-          .limit(20);
+          .from("creators")
+          .select("slug,display_name,headline,avatar_url")
+          .eq("status", "active")
+          .order("boosted_at", { ascending: false })
+          .limit(6);
         if (cancelled) return;
-        const withImg = (data || []).filter((p) => safeImageUrl(p.image_url));
-        if (withImg.length > 0) setStrip(withImg);
+        if (data && data.length > 0) setBoosted(data);
       } catch {
         // Static hero remains.
       }
@@ -65,8 +60,10 @@ export default function Hero() {
     };
   }, []);
 
-  // Duplicated list for a seamless infinite loop.
-  const loop = strip.length > 1 ? [...strip, ...strip] : strip;
+  // Boosted creator profiles only; the list is duplicated for a seamless
+  // infinite loop (a single profile still repeats to keep the motion alive).
+  const loop = boosted.length > 0 ? [...boosted, ...boosted] : [];
+  const showStrip = loop.length > 0;
 
   // Headline words, revealed one after another (see .anim-word-in).
   const titleWords = t("hero.title").split(" ").filter(Boolean);
@@ -180,26 +177,42 @@ export default function Hero() {
         <p className="mt-3 text-[11px] text-slate-500">{t("hero.note")}</p>
       </div>
 
-      {strip.length > 1 && (
+      {showStrip && (
         <div className="marquee relative border-t border-white/10 bg-slate-950/60 py-4" dir="ltr">
           <div className="anim-marquee flex w-max items-center gap-4">
-            {loop.map((p, i) => (
+            {loop.map((item, i) => (
               <Link
-                key={`${p.id}-${i}`}
-                href={`/products/${p.slug}`}
-                className="group flex w-44 shrink-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-2 backdrop-blur transition-colors hover:border-emerald-400/50 hover:bg-white/10"
+                key={`c-${item.slug}-${i}`}
+                href={`/creators/${item.slug}`}
+                className="group relative flex w-60 shrink-0 items-center gap-3 overflow-hidden rounded-2xl border border-emerald-400/40 bg-gradient-to-r from-emerald-500/20 via-teal-500/10 to-emerald-500/20 p-2 pe-3 backdrop-blur transition-colors hover:border-emerald-300 hover:from-emerald-500/30"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={safeImageUrl(p.image_url)}
-                  alt={p.title}
-                  loading="lazy"
-                  className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300 to-transparent"
                 />
+                {item.avatar_url && safeImageUrl(item.avatar_url) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={safeImageUrl(item.avatar_url)}
+                    alt=""
+                    className="h-12 w-12 shrink-0 rounded-xl object-cover ring-2 ring-emerald-400/70"
+                  />
+                ) : (
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-lg font-black text-white ring-2 ring-emerald-400/70">
+                    {(item.display_name || "?").trim().slice(0, 1)}
+                  </span>
+                )}
                 <span className="min-w-0">
-                  <span className="block truncate text-xs font-bold text-white">{p.title}</span>
-                  <span className="mt-0.5 block text-xs font-black tabular-nums text-emerald-300">
-                    {Number(p.price).toLocaleString()} {p.currency}
+                  <span className="flex items-center gap-1.5">
+                    <span className="rounded bg-emerald-400 px-1 py-px text-[9px] font-black uppercase text-slate-950">
+                      {t("creators.promoted")}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs font-black text-white">
+                    {item.display_name}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[11px] font-semibold text-emerald-200/90">
+                    {item.headline || t("creators.view")} →
                   </span>
                 </span>
               </Link>

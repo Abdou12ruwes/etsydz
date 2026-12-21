@@ -23,7 +23,7 @@ function Stat({ label, value, tone }) {
 
 function StatusBadge({ value, map }) {
   const tone =
-    value === "approved" || value === "published"
+    value === "approved" || value === "published" || value === "active"
       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
       : value === "pending"
         ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
@@ -57,6 +57,7 @@ function AdminContent() {
   const [sellers, setSellers] = useState([]);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [creators, setCreators] = useState([]);
   const [ownerNames, setOwnerNames] = useState({});
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -108,7 +109,7 @@ function AdminContent() {
         setPhase("denied");
         return;
       }
-      await loadAll(supabase, cancelled, setSellers, setProducts, setCategories, setOwnerNames);
+      await loadAll(supabase, cancelled, setSellers, setProducts, setCategories, setOwnerNames, setCreators);
       if (!cancelled) setPhase("ready");
     })();
     return () => {
@@ -126,7 +127,7 @@ function AdminContent() {
   const refresh = async () => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
-    await loadAll(supabase, false, setSellers, setProducts, setCategories, setOwnerNames);
+    await loadAll(supabase, false, setSellers, setProducts, setCategories, setOwnerNames, setCreators);
   };
 
   const delErrorText = (code) => {
@@ -163,6 +164,11 @@ function AdminContent() {
         if (error) return setError(t("admin.actionFailed"));
         const map = { approved: "store_approved", rejected: "store_rejected", suspended: "store_suspended" };
         if (map[to]) notifyEvent({ type: map[to], sellerId: id });
+      } else if (kind === "creator") {
+        // Creator account request: only the status column changes. The DB
+        // guard trigger re-verifies admin rights and the allowed transition.
+        const { error } = await supabase.from("creators").update({ status: to }).eq("id", id);
+        if (error) return setError(t("admin.actionFailed"));
       } else {
         // RLS products_admin_all enforces admin-only. Sellers can never do
         // this: their policies only allow draft/pending/published on own products.
@@ -246,6 +252,7 @@ function AdminContent() {
 
   const count = (list, status) => list.filter((x) => x.status === status).length;
   const pending = sellers.filter((s) => s.status === "pending");
+  const pendingCreators = creators.filter((c) => c.status === "pending");
   const reopenRequests = sellers.filter((s) => s.reopen_requested);
   const catName = (id) => {
     const c = categories.find((x) => x.id === id);
@@ -256,6 +263,7 @@ function AdminContent() {
 
   const nav = [
     { href: "#admin-pending", label: t("admin.applications"), badge: pending.length },
+    { href: "#admin-creators", label: t("admin.creatorRequests"), badge: pendingCreators.length },
     { href: "#admin-reopen", label: t("admin.reopenTitle"), badge: reopenRequests.length },
     { href: "#admin-sellers", label: t("admin.allSellers"), badge: sellers.length },
     { href: "#admin-products", label: t("admin.productsMod"), badge: products.length },
@@ -350,6 +358,62 @@ function AdminContent() {
                               {t("admin.reject")}
                             </button>
                           </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section id="admin-creators" className="mt-8 scroll-mt-6" aria-labelledby="admin-creators-h">
+            <h2 id="admin-creators-h" className="mb-4 flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-slate-100">
+              {t("admin.creatorRequests")}
+              {pendingCreators.length > 0 && (
+                <span className="rounded-full bg-violet-500 px-2.5 py-0.5 text-xs font-black text-white">{pendingCreators.length}</span>
+              )}
+            </h2>
+            {creators.length === 0 ? (
+              <Empty text={t("admin.noCreatorRequests")} />
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border border-violet-200 dark:border-violet-900 shadow-sm">
+                <table className="w-full min-w-[640px] border-collapse bg-white dark:bg-slate-900 text-start text-xs">
+                  <tbody>
+                    {creators.map((c) => (
+                      <tr key={c.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
+                        <td className="px-4 py-3">
+                          <p className="font-extrabold text-slate-900 dark:text-slate-100">
+                            {c.display_name}{" "}
+                            <StatusBadge value={c.status} map={t(`admin.cr.${c.status}`)} />
+                          </p>
+                          <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                            /creators/{c.slug} · {ownerNames[c.user_id] || c.user_id.slice(0, 8) + "…"} · {new Date(c.created_at).toLocaleDateString()}
+                          </p>
+                          {c.headline && <p className="mt-1 text-slate-500 dark:text-slate-400">{c.headline}</p>}
+                          {c.bio && <p className="mt-1 line-clamp-2 leading-5 text-slate-500 dark:text-slate-400">{c.bio}</p>}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-end">
+                          {c.status === "pending" ? (
+                            <span className="inline-flex gap-2">
+                              <button type="button" disabled={busy} onClick={() => runAction("creator", c.id, "active")} className={BTN_APPROVE}>
+                                {t("admin.approve")}
+                              </button>
+                              <button type="button" disabled={busy} onClick={() => runAction("creator", c.id, "rejected")} className={BTN_DANGER}>
+                                {t("admin.reject")}
+                              </button>
+                            </span>
+                          ) : c.status === "active" ? (
+                            <button type="button" disabled={busy} onClick={() => runAction("creator", c.id, "hidden")} className={BTN_DANGER}>
+                              {t("admin.hide")}
+                            </button>
+                          ) : c.status === "hidden" ? (
+                            <button type="button" disabled={busy} onClick={() => runAction("creator", c.id, "active")} className={BTN_APPROVE}>
+                              {t("admin.publish")}
+                            </button>
+                          ) : (
+                            <span className="text-slate-400 dark:text-slate-500">—</span>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -662,8 +726,8 @@ function AdminLanding() {
   );
 }
 
-async function loadAll(supabase, cancelled, setSellers, setProducts, setCategories, setOwnerNames) {
-  const [{ data: sellerRows }, { data: productRows }, { data: catRows }] = await Promise.all([
+async function loadAll(supabase, cancelled, setSellers, setProducts, setCategories, setOwnerNames, setCreators) {
+  const [{ data: sellerRows }, { data: productRows }, { data: catRows }, { data: creatorRows }] = await Promise.all([
     supabase
       .from("sellers")
       .select("id,user_id,store_name,slug,description,website_url,logo_url,banner_url,status,created_at,closed_at,close_reason,reopen_requested,reopen_reason,store_type")
@@ -675,11 +739,19 @@ async function loadAll(supabase, cancelled, setSellers, setProducts, setCategori
       .eq("is_archived", false)
       .order("created_at", { ascending: false }),
     supabase.from("categories").select("id,name_ar,name_fr,name_en,slug"),
+    // Creator account requests. RLS creators public read lets admins see
+    // every row, including pending and rejected ones.
+    supabase
+      .from("creators")
+      .select("id,user_id,display_name,headline,bio,slug,contact_email,status,created_at")
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
   if (cancelled) return;
   setSellers(sellerRows || []);
   setProducts(productRows || []);
   setCategories(catRows || []);
+  if (setCreators) setCreators(creatorRows || []);
   const userIds = [...new Set((sellerRows || []).map((s) => s.user_id))];
   if (userIds.length > 0) {
     const { data: profs } = await supabase.from("profiles").select("id,full_name").in("id", userIds);
