@@ -8,7 +8,7 @@ export async function generateMetadata({ params }) {
     if (!supabase) return { title: "Etsydz" };
     const { data } = await supabase
       .from("creators")
-      .select("display_name,headline,bio,avatar_url,status")
+      .select("display_name,headline,bio,avatar_url,cover_url,status")
       .eq("slug", slug)
       .eq("status", "active")
       .maybeSingle();
@@ -18,8 +18,9 @@ export async function generateMetadata({ params }) {
       description: (data.headline || data.bio || data.display_name).slice(0, 160),
       alternates: { canonical: `/creators/${slug}` },
     };
-    if (data.avatar_url) {
-      meta.openGraph = { title: meta.title, description: meta.description, images: [data.avatar_url], type: "profile" };
+    const ogImages = [data.cover_url, data.avatar_url].filter(Boolean);
+    if (ogImages.length) {
+      meta.openGraph = { title: meta.title, description: meta.description, images: ogImages, type: "profile" };
     }
     return meta;
   } catch {

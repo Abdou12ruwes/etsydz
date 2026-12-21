@@ -152,18 +152,18 @@ select option {
   animation: etsydz-fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
-/* Hero product marquee: seamless infinite strip, pauses on hover. */
+/* Hero promoted strip: each ad scrolls in once, then the cycle restarts. */
 @keyframes etsydz-marquee {
   from {
-    transform: translateX(0);
+    transform: translateX(100%);
   }
   to {
-    transform: translateX(-50%);
+    transform: translateX(-100%);
   }
 }
 
 .anim-marquee {
-  animation: etsydz-marquee 45s linear infinite;
+  animation: etsydz-marquee 24s linear infinite;
 }
 
 /* Hero headline: each word rises into place with a stagger. */

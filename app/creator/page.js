@@ -14,6 +14,16 @@ import { normalizeHttpsUrl } from "@/lib/safeUrl";
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const SLUG_RE = /^[a-z0-9-]{3,40}$/;
 const MAX_PROJECTS = 20;
+const MAX_SKILLS = 3;
+
+const SPECIALTY_OPTIONS = [
+  { key: "designer", ar: "مصمم", fr: "Designer", en: "Designer" },
+  { key: "content", ar: "صانع محتوى", fr: "Créateur de contenu", en: "Content creator" },
+  { key: "developer", ar: "مبرمج", fr: "Développeur", en: "Developer" },
+  { key: "ai", ar: "خبير ذكاء اصطناعي", fr: "Expert en IA", en: "AI expert" },
+  { key: "video", ar: "مصمم فيديوهات", fr: "Vidéaste", en: "Video creator" },
+  { key: "ebook", ar: "صانع كتب رقمية", fr: "Créateur de livres numériques", en: "Digital book creator" },
+];
 
 const inputCls =
   "h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-800 outline-none transition-colors focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
@@ -27,7 +37,7 @@ const SOCIALS = [
 ];
 
 function CreatorContent() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { user, loading } = useAuth();
   const router = useRouter();
 
@@ -45,8 +55,10 @@ function CreatorContent() {
     slug: "",
   });
   const [avatar, setAvatar] = useState("");
+  const [cover, setCover] = useState("");
   const [social, setSocial] = useState({ facebook: "", tiktok: "", instagram: "", youtube: "" });
   const [projects, setProjects] = useState([]);
+  const [skills, setSkills] = useState([]);
 
   useEffect(() => {
     if (loading) return;
@@ -73,6 +85,7 @@ function CreatorContent() {
           slug: data.slug || "",
         });
         setAvatar(data.avatar_url || "");
+        setCover(data.cover_url || "");
         setSocial({
           facebook: data.social_facebook || "",
           tiktok: data.social_tiktok || "",
@@ -80,6 +93,7 @@ function CreatorContent() {
           youtube: data.social_youtube || "",
         });
         setProjects(Array.isArray(data.projects) ? data.projects : []);
+        setSkills((Array.isArray(data.skills) ? data.skills : []).slice(0, MAX_SKILLS));
       } catch {
         // Form stays empty; saving will still work.
       } finally {
@@ -92,6 +106,14 @@ function CreatorContent() {
   }, [loading, user, router]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const toggleSkill = (key) => {
+    setSkills((list) => {
+      if (list.includes(key)) return list.filter((s) => s !== key);
+      if (list.length >= MAX_SKILLS) return list;
+      return [...list, key];
+    });
+  };
 
   const setProject = (i, key, value) =>
     setProjects((list) => list.map((p, idx) => (idx === i ? { ...p, [key]: value } : p)));
@@ -144,6 +166,8 @@ function CreatorContent() {
       headline: form.headline.trim() || null,
       bio: form.bio.trim() || null,
       avatar_url: avatar || null,
+      cover_url: cover || null,
+      skills,
       projects: cleanProjects,
       contact_email: email || null,
       ...cleanSocial,
@@ -250,6 +274,36 @@ function CreatorContent() {
               </div>
             </div>
 
+            <div className="mt-5">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <span className={labelCls + " mb-0"}>{t("creator.specialties")}</span>
+                <span className="text-xs font-bold text-slate-400 dark:text-slate-500">
+                  {skills.length}/{MAX_SKILLS}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {SPECIALTY_OPTIONS.map((s) => {
+                  const active = skills.includes(s.key);
+                  return (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => toggleSkill(s.key)}
+                      aria-pressed={active}
+                      className={`rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
+                        active
+                          ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-800"
+                      }`}
+                    >
+                      {s[lang] || s.ar}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1.5 text-xs text-slate-400 dark:text-slate-500">{t("creator.specialtiesHint")}</p>
+            </div>
+
             <div className="mt-4">
               <label htmlFor="cr-bio" className={labelCls}>
                 {t("creator.bio")}
@@ -257,9 +311,15 @@ function CreatorContent() {
               <textarea id="cr-bio" value={form.bio} onChange={set("bio")} rows={4} maxLength={1000} className={`${inputCls} h-auto py-3 leading-7`} placeholder={t("creator.bioHint")} />
             </div>
 
-            <div className="mt-4">
-              <span className={labelCls}>{t("creator.avatar")}</span>
-              <ImageUploader basePath={`creators/${user?.id || ""}`} value={avatar} onChange={setAvatar} />
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <span className={labelCls}>{t("creator.avatar")}</span>
+                <ImageUploader basePath={`creators/${user?.id || ""}`} value={avatar} onChange={setAvatar} />
+              </div>
+              <div>
+                <span className={labelCls}>{t("creator.cover")}</span>
+                <ImageUploader basePath={`creators/${user?.id || ""}/cover`} value={cover} onChange={setCover} />
+              </div>
             </div>
           </div>
 

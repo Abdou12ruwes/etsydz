@@ -23,12 +23,38 @@ export default function Hero() {
         if (!supabase) return;
         const { data } = await supabase
           .from("creators")
-          .select("slug,display_name,headline,avatar_url")
+          .select("id,slug,display_name,headline,avatar_url")
           .eq("status", "active")
           .order("boosted_at", { ascending: false })
-          .limit(6);
-        if (cancelled) return;
-        if (data && data.length > 0) setBoosted(data);
+          .limit(18);
+        if (cancelled || !data || data.length === 0) return;
+
+        // Shuffle so newly created/updated creator accounts surface randomly
+        // in the promoted strip instead of always showing the same top 6.
+        const shuffled = [...data].sort(() => Math.random() - 0.5).slice(0, 6);
+
+        // Real rating averages for the promoted creator strip.
+        const ids = shuffled.map((c) => c.id);
+        const { data: ratings } = await supabase
+          .from("creator_ratings")
+          .select("creator_id,rating")
+          .in("creator_id", ids);
+        const stats = {};
+        for (const r of ratings || []) {
+          if (!stats[r.creator_id]) stats[r.creator_id] = { sum: 0, count: 0 };
+          stats[r.creator_id].sum += Number(r.rating || 0);
+          stats[r.creator_id].count += 1;
+        }
+        setBoosted(
+          shuffled.map((c) => {
+            const s = stats[c.id];
+            return {
+              ...c,
+              ratingAvg: s?.count ? (s.sum / s.count).toFixed(1) : null,
+              ratingCount: s?.count || 0,
+            };
+          }),
+        );
       } catch {
         // Static hero remains.
       }
@@ -60,9 +86,15 @@ export default function Hero() {
     };
   }, []);
 
-  // Boosted creator profiles only; the list is duplicated for a seamless
-  // infinite loop (a single profile still repeats to keep the motion alive).
-  const loop = boosted.length > 0 ? [...boosted, ...boosted] : [];
+  // Two *different* ads, each shown once per cycle. If fewer than two creator
+  // profiles are published, the second slot is a CTA ad for a new creator.
+  // No profile is repeated — the strip scrolls in from the right and out to
+  // the left (see .anim-marquee) instead of duplicating the list.
+  const stripItems = [...boosted];
+  while (stripItems.length < 2) {
+    stripItems.push({ promo: true, slug: "creator" });
+  }
+  const loop = stripItems;
   const showStrip = loop.length > 0;
 
   // Headline words, revealed one after another (see .anim-word-in).
@@ -178,19 +210,23 @@ export default function Hero() {
       </div>
 
       {showStrip && (
-        <div className="marquee relative border-t border-white/10 bg-slate-950/60 py-4" dir="ltr">
+        <div className="marquee relative overflow-hidden border-t border-white/10 bg-slate-950/60 py-4" dir="ltr">
           <div className="anim-marquee flex w-max items-center gap-4">
             {loop.map((item, i) => (
               <Link
                 key={`c-${item.slug}-${i}`}
-                href={`/creators/${item.slug}`}
+                href={item.promo ? "/creator" : `/creators/${item.slug}`}
                 className="group relative flex w-60 shrink-0 items-center gap-3 overflow-hidden rounded-2xl border border-emerald-400/40 bg-gradient-to-r from-emerald-500/20 via-teal-500/10 to-emerald-500/20 p-2 pe-3 backdrop-blur transition-colors hover:border-emerald-300 hover:from-emerald-500/30"
               >
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300 to-transparent"
                 />
-                {item.avatar_url && safeImageUrl(item.avatar_url) ? (
+                {item.promo ? (
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-2xl font-black text-white ring-2 ring-emerald-400/70" aria-hidden="true">
+                    ✦
+                  </span>
+                ) : item.avatar_url && safeImageUrl(item.avatar_url) ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={safeImageUrl(item.avatar_url)}
@@ -205,14 +241,24 @@ export default function Hero() {
                 <span className="min-w-0">
                   <span className="flex items-center gap-1.5">
                     <span className="rounded bg-emerald-400 px-1 py-px text-[9px] font-black uppercase text-slate-950">
-                      {t("creators.promoted")}
+                      {item.promo ? "انضم إلينا" : t("creators.promoted")}
                     </span>
                   </span>
                   <span className="mt-0.5 block truncate text-xs font-black text-white">
-                    {item.display_name}
+                    {item.promo ? "كن صانع محتوى رقمي" : item.display_name}
                   </span>
-                  <span className="mt-0.5 block truncate text-[11px] font-semibold text-emerald-200/90">
-                    {item.headline || t("creators.view")} →
+                  <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-200/90">
+                    {item.promo ? (
+                      <span className="truncate">أنشئ ملفك مجاناً ←</span>
+                    ) : item.ratingCount > 0 ? (
+                      <>
+                        <span className="text-amber-300" aria-hidden="true">★</span>
+                        <span className="font-black text-white">{item.ratingAvg}</span>
+                        <span className="text-emerald-200/70">({item.ratingCount})</span>
+                      </>
+                    ) : (
+                      <span className="truncate">{item.headline || t("creators.view")} →</span>
+                    )}
                   </span>
                 </span>
               </Link>
