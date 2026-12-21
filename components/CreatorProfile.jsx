@@ -9,7 +9,7 @@ import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { apiFetch } from "@/lib/apiClient";
-import { safeImageUrl } from "@/lib/safeUrl";
+import { safeExternalUrl, safeImageUrl } from "@/lib/safeUrl";
 
 const SOCIALS = [
   { key: "facebook", label: "Facebook", color: "#1877F2" },
@@ -438,6 +438,7 @@ function ProfileContent({ slug }) {
                   <ul className="mt-6 grid gap-5 sm:grid-cols-2">
                     {projects.map((p, i) => {
                       const img = p.image ? safeImageUrl(p.image) : "";
+                      const projectUrl = safeExternalUrl(p.url);
                       const card = (
                         <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-200 hover:border-slate-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-950/30 dark:hover:border-slate-600">
                           <div className="relative overflow-hidden bg-slate-100 dark:bg-slate-800">
@@ -462,7 +463,7 @@ function ProfileContent({ slug }) {
                               <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
                                 {t("profile.project")} {String(i + 1).padStart(2, "0")}
                               </span>
-                              {p.url && (
+                              {projectUrl && (
                                 <span className="text-slate-400 transition-colors group-hover:text-emerald-600 dark:text-slate-500" aria-hidden="true">
                                   ↗
                                 </span>
@@ -477,7 +478,7 @@ function ProfileContent({ slug }) {
                               </p>
                             )}
                             <div className="mt-4 flex-1" />
-                            {p.url && (
+                            {projectUrl && (
                               <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-slate-700 transition-colors group-hover:text-emerald-700 dark:text-slate-300 dark:group-hover:text-emerald-400">
                                 {t("profile.visit")}
                                 <span aria-hidden="true">↗</span>
@@ -488,8 +489,8 @@ function ProfileContent({ slug }) {
                       );
                       return (
                         <li key={i} className="h-full">
-                          {p.url ? (
-                            <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="block h-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900">
+                          {projectUrl ? (
+                            <a href={projectUrl} target="_blank" rel="noopener noreferrer nofollow" className="block h-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900">
                               {card}
                             </a>
                           ) : (

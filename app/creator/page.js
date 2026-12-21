@@ -150,7 +150,10 @@ function CreatorContent() {
     for (const p of projects) {
       const title = (p.title || "").trim();
       if (!title) continue;
-      const url = normalizeHttpsUrl(p.url);
+      // Stored projects keep an optional link as null, so coerce it back to
+      // an empty string before validating; otherwise an old project would
+      // block saving every time a new one is added.
+      const url = normalizeHttpsUrl(typeof p.url === "string" ? p.url : "");
       if (url === null) return setError(t("creator.linkInvalid"));
       cleanProjects.push({
         title,
